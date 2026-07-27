@@ -64,7 +64,7 @@ class LAVDataIntegrator:
         CREATE TABLE mediated_courses (
             id VARCHAR PRIMARY KEY,
             title TEXT,
-            desc TEXT,
+            description TEXT,
             topics TEXT,
             outcomes TEXT,
             prereqs TEXT,
@@ -87,7 +87,7 @@ class LAVDataIntegrator:
             CREATE TABLE mediated_courses (
                 id VARCHAR PRIMARY KEY,
                 title TEXT,
-                desc TEXT,
+                description TEXT,
                 topics TEXT,
                 outcomes TEXT,
                 prereqs TEXT,
@@ -215,7 +215,7 @@ class LAVDataIntegrator:
                 self.conn.execute(
                     """
                     INSERT INTO mediated_courses 
-                    (id, title, desc, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)
+                    (id, title, description, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                     """,
                     (cid, title, desc, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, cert_type, fin_aid, url, source)
@@ -225,7 +225,7 @@ class LAVDataIntegrator:
                     self.conn.execute(
                         """
                         INSERT INTO mediated_courses 
-                        (id, title, desc, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)
+                        (id, title, description, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                         """,
                         (cid, title, desc, topics, outcomes, prereqs, syllabus, sections_json, provider, level, workload, rating_score, enrollment, cert_type, fin_aid, url, source)
