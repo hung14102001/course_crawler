@@ -26,7 +26,7 @@ class CourseSimilarityPipeline:
 
         df = Counter()
         for c in courses:
-            desc_text = f"{c.get('title', '')} {c.get('desc', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
+            desc_text = f"{c.get('title', '')} {c.get('description', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
             tokens = set(self.preprocessor.tokenize(desc_text))
             for tok in tokens:
                 df[tok] += 1

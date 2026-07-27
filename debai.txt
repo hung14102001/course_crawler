@@ -2,7 +2,7 @@ Tầng 1: Raw Data Sources (Nguồn dữ liệu thô)
 Dữ liệu các khóa học thu thập từ nhiều nguồn (MIT OCW, Coursera, edX,...) được lưu dưới dạng các Collections riêng biệt trong MongoDB (mit_ocw, coursera, edx, stanford, udemy).
 
 Tầng 2: LAV Integration Layer (Tích hợp dữ liệu theo LAV)
-- Định nghĩa Mediated Schema: Thiết lập cấu trúc chuẩn chung Course(id, title, desc, topics, outcomes, prereqs, provider, url, source).
+- Định nghĩa Mediated Schema: Thiết lập cấu trúc chuẩn chung Course(id, title, description, topics, outcomes, prereqs, provider, url, source).
 - Định nghĩa Source Views: Viết các quy tắc ánh xạ Datalog/Logic cho từng nguồn MongoDB theo Mediated Schema.
 - Data Unfolding & Materialization: Chuyển đổi dữ liệu thô từ các Collections về Cơ sở dữ liệu môn học chung theo cấu trúc chuẩn lưu trong DuckDB.
 

@@ -36,6 +36,72 @@ Hệ thống được thiết kế theo 4 tầng xử lý dữ liệu chuẩn h�
 
 ---
 
+Thiết kế chi tiết cho hệ thống:
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TB
+ subgraph S1["1. Raw Data Sources (MongoDB Collections)"]
+        C1[("Collection 1<br>mit_courses")]
+        C2[("Collection 2<br>coursera_courses")]
+        C3[("Collection 3<br>edx_courses")]
+  end
+ subgraph Views["Source View Definitions (Logic Mapping)"]
+        V1["View_MIT(t, d, top) :- Course(...)"]
+        V2["View_Coursera(t, d, top) :- Course(...)"]
+        V3["View_EdX(t, d, top) :- Course(...)"]
+  end
+ subgraph S2["2. LAV Integration Layer (Data Unfolding)"]
+        MS["Mediated Schema Definition<br>Course(id, title, desc, topics)"]
+        Views
+        TRANS["Data Unfolding &amp; Materialization<br>(Extract &amp; Transform to Unified Schema)"]
+  end
+ subgraph Embedding["Feature Extraction (Sentence Transformers)"]
+        E_TITLE["Encode Title Vector"]
+        E_DESC["Encode Description Vector"]
+        E_TOPIC["Encode Topics Vectors List"]
+  end
+ subgraph S3["3. Text Preprocessing & Vectorization"]
+        CLEAN["Clean Text<br>(Strip HTML, Special Chars, Lowercase)"]
+        Embedding
+  end
+ subgraph S4["4. Multi-Level Similarity Engine"]
+        m1["1. Title Similarity<br>CosineSim(Title_A, Title_B)"]
+        m2["2. Description Similarity<br>CosineSim(Desc_A, Desc_B)"]
+        m3["3. Topic-level Matching Matrix<br>Bi-directional Average Best-Match"]
+        SCORE["Score Aggregation (Weighted Sum)<br>Final_Score = w1*Sim_T + w2*Sim_D + w3*Sim_Top"]
+  end
+ subgraph S5["5. Output & Storage"]
+        STORE[("Course Overlap Collection / Matrix")]
+        REPORT["Export Overlap Report / Heatmap (%)"]
+  end
+    C1 --> TRANS
+    C2 --> TRANS
+    C3 --> TRANS
+    MS --- Views
+    Views --> TRANS
+    TRANS --> CLEAN
+    CLEAN --> E_TITLE & E_DESC & E_TOPIC
+    E_TITLE --> m1
+    E_DESC --> m2
+    E_TOPIC --> m3
+    m1 --> SCORE
+    m2 --> SCORE
+    m3 --> SCORE
+    SCORE --> STORE
+    STORE --> REPORT
+
+    style S1 fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
+    style S2 fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    style S3 fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    style S4 fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style S5 fill:#ffebee,stroke:#d32f2f,stroke-width:2px
+```
+
+
 ### 1. Tầng 1: Raw Data Sources (Nguồn dữ liệu thô)
 * Lưu trữ dữ liệu thô thu thập từ nhiều nền tảng giáo dục khác nhau vào các collections riêng biệt trong **MongoDB**:
   - `mit_ocw`
