@@ -1,0 +1,2386 @@
+[
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b93e"
+    },
+    "source": "coursera",
+    "url": "https://www.coursera.org/learn/advanced-algorithms-and-complexity",
+    "crawled_at": "2026-07-25T10:42:37.440962+00:00",
+    "department_raw": "algorithms",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/advanced-algorithms-and-complexity",
+        "name": "Advanced Algorithms and Complexity",
+        "description": "In previous courses of our online specialization you've learned the basic algorithms, and now you are ready to step into the area of more complex problems and algorithms to solve them. Advanced algorithms build upon basic ones and use new ideas. We will start with networks flows which are used in more typical applications such as optimal matchings, finding disjoint paths and flight scheduling as well as more surprising ones like image segmentation in computer vision. We then proceed to linear pr",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/0f/6df730d9ae11e5bd22cb7d7d7686df/logo3.png"
+        ],
+        "about": [
+          "Python Programming",
+          "Operations Research",
+          "Computer Science",
+          "Big Data",
+          "Network Analysis",
+          "Linear Algebra",
+          "Advanced Mathematics",
+          "Network Routing",
+          "Computational Thinking",
+          "Machine Learning Algorithms",
+          "Graph Theory",
+          "Theoretical Computer Science",
+          "Model Optimization",
+          "Network Model",
+          "Data Structures",
+          "Algorithms"
+        ],
+        "teaches": [],
+        "offers": {
+          "@type": "Offer",
+          "category": "Subscription"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.5691868758915835,
+          "bestRating": 5,
+          "ratingCount": 701
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "University of California San Diego",
+          "url": "http://ucsd.edu/"
+        },
+        "educationalLevel": "Advanced",
+        "totalHistoricalEnrollment": 87836,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Flows in Networks",
+            "description": "Network flows show up in many real world situations in which a good needs to be transported across a network with limited capacity. You can see it when shipping goods across highways and routing packets across the internet. In this unit, we will discuss the mathematical underpinnings of network flows and some important flow algorithms. We will also give some surprising examples on seemingly unrelated problems that can be solved with our knowledge of network flows.",
+            "timeRequired": "PT5H35M51S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Linear Programming",
+            "description": "Linear programming is a very powerful algorithmic tool. Essentially, a linear programming problem asks you to optimize a linear function of real variables constrained by some system of linear inequalities. This is an extremely versatile framework that immediately generalizes flow problems, but can also be used to discuss a wide variety of other problems from optimizing production procedures to finding the cheapest way to attain a healthy diet. Surprisingly, this very general framework admits efficient algorithms. In this unit, we will discuss some of the importance of linear programming problems along with some of the tools used to solve them.",
+            "timeRequired": "PT5H4M21S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "NP-complete Problems",
+            "description": "Although many of the algorithms you've learned so far are applied in practice a lot, it turns out that the world is dominated by real-world problems without a known provably efficient algorithm. Many of these problems can be reduced to one of the classical problems called NP-complete problems which either cannot be solved by a polynomial algorithm or solving any one of them would win you a million dollars (see Millenium Prize Problems) and eternal worldwide fame for solving the main problem of computer science called P vs NP. It's good to know this before trying to solve a problem before the tomorrow's deadline :) Although these problems are very unlikely to be solvable efficiently in the nearest future, people always come up with various workarounds. In this module you will study the classical NP-complete problems and the reductions between them. You will also practice solving large instances of some of these problems despite their hardness using very efficient specialized software based on tons of research in the area of NP-complete problems.",
+            "timeRequired": "PT5H54M49S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Coping with NP-completeness",
+            "description": "After the previous module you might be sad: you've just went through 5 courses in Algorithms only to learn that they are not suitable for most real-world problems. However, don't give up yet! People are creative, and they need to solve these problems anyway, so in practice there are often ways to cope with an NP-complete problem at hand. We first show that some special cases on NP-complete problems can, in fact, be solved in polynomial time. We then consider exact algorithms that find a solution much faster than the brute force algorithm. We conclude with approximation algorithms that work in polynomial time and find a solution that is close to being optimal. ",
+            "timeRequired": "PT5H38M54S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Streaming Algorithms (Optional)",
+            "description": "In most previous lectures we were interested in designing algorithms with fast (e.g. small polynomial) runtime, and assumed that the algorithm has random access to its input, which is loaded into memory. In many modern applications in big data analysis, however, the input is so large that it cannot be stored in memory. Instead,  the input is presented as a stream of updates, which the algorithm scans while maintaining a small summary of the stream seen so far. This is precisely the setting of the streaming model of computation, which we study in this lecture. The streaming model is well-suited for designing and reasoning about small space algorithms. It has received a lot of attention in the literature, and several powerful algorithmic primitives for computing basic stream statistics in this model have been designed, several of them impacting the practice of big data analysis. In this lecture we will see one such algorithm (CountSketch), a small space algorithm for finding the top k most frequent items in a data stream.",
+            "timeRequired": "PT5H2M3S"
+          }
+        ],
+        "coursePrerequisites": [],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "TM"
+            },
+            "datePublished": "2017-06-05T00:00:00.000Z",
+            "reviewBody": "Learned a lot.   great material.  Tough homeworkI appreciated that the grader demanded good implementations but I think it would have been good to have a little guidance as to how to get there.   ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 4
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "GM"
+            },
+            "datePublished": "2018-01-04T00:00:00.000Z",
+            "reviewBody": "As usual, complex arguments explained in simple terms!Some problems are really tough! (e.g. there's a problem from Google Code Jam).Thank you for this course!",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "QV"
+            },
+            "datePublished": "2019-09-15T00:00:00.000Z",
+            "reviewBody": "I am not good in this course. But I'm always try the best! Awesome course, thank you so much!",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "FS"
+            },
+            "datePublished": "2020-10-22T00:00:00.000Z",
+            "reviewBody": "It's was great to learn advanced algorithms and complexity. Besides, I learn new topics that can help me further learning. All the problems and the lectures were very good.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "HA"
+            },
+            "datePublished": "2020-02-12T00:00:00.000Z",
+            "reviewBody": "Really rigorous and fundamental with what scientist and other professionals need to know about programming. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT27H15M58S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Neil Rhodes",
+              "description": "Computer Science and Engineering",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/d4/c3d8b0ba4611e5a6e79d2fe2227f02/Neil_Rhodes_headshot.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "University of California San Diego",
+      "instructors": [
+        "Neil Rhodes (Computer Science and Engineering)"
+      ],
+      "level": "Advanced",
+      "workload": "PT27H15M58S",
+      "enrollment": 87836,
+      "rating": {
+        "ratingValue": 4.5691868758915835,
+        "reviewCount": null
+      },
+      "prerequisites": [],
+      "skills": [],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Flows in Networks",
+          "time_required": "PT5H35M51S"
+        },
+        {
+          "module_name": "Linear Programming",
+          "time_required": "PT5H4M21S"
+        },
+        {
+          "module_name": "NP-complete Problems",
+          "time_required": "PT5H54M49S"
+        },
+        {
+          "module_name": "Coping with NP-completeness",
+          "time_required": "PT5H38M54S"
+        },
+        {
+          "module_name": "Streaming Algorithms (Optional)",
+          "time_required": "PT5H2M3S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Advanced Algorithms and Complexity\nProvider/University: University of California San Diego\nInstructors: Neil Rhodes (Computer Science and Engineering)\nDifficulty Level: Advanced\nTotal Workload/Duration: PT27H15M58S\nTotal Enrollment: 87836 students\nRating: 4.5691868758915835 / 5.0 (None reviews)\nPrerequisites: None specified\nSkills Gained: N/A\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, ko, nl, pl, ps, pt, ru, sv, th, tr, uk, ur, uz, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nIn previous courses of our online specialization you've learned the basic algorithms, and now you are ready to step into the area of more complex problems and algorithms to solve them. Advanced algorithms build upon basic ones and use new ideas. We will start with networks flows which are used in more typical applications such as optimal matchings, finding disjoint paths and flight scheduling as well as more surprising ones like image segmentation in computer vision. We then proceed to linear pr\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Flows in Networks (Duration: PT5H35M51S)\n- Module: Linear Programming (Duration: PT5H4M21S)\n- Module: NP-complete Problems (Duration: PT5H54M49S)\n- Module: Coping with NP-completeness (Duration: PT5H38M54S)\n- Module: Streaming Algorithms (Optional) (Duration: PT5H2M3S)",
+    "title": "Advanced Algorithms and Complexity"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b927"
+    },
+    "url": "https://www.coursera.org/learn/advanced-learning-algorithms",
+    "source": "coursera",
+    "crawled_at": "2026-07-25T10:42:04.779401+00:00",
+    "department_raw": "machine learning",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/advanced-learning-algorithms",
+        "name": "Advanced Learning Algorithms",
+        "description": "In the second course of the Machine Learning Specialization, you will:\n• Build and train a neural network with TensorFlow to perform multi-class classification\n• Apply best practices for machine learning development so that your models generalize to data and tasks in the real world\n• Build and use decision trees and tree ensemble methods, including random forests and boosted trees\n\nThe Machine Learning Specialization is a foundational online program created in collaboration between DeepLearning.",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/78/f17b8da6f949f28a5e35a70bf5a837/MLS.course-banners-01_Course-Logo-2---DLAI-web.png"
+        ],
+        "about": [
+          "Responsible AI",
+          "Tensorflow",
+          "Classification Algorithms",
+          "Machine Learning Algorithms",
+          "Applied Machine Learning",
+          "Supervised Learning",
+          "Machine Learning",
+          "Model Optimization",
+          "Random Forest Algorithm",
+          "Regression Analysis",
+          "Model Evaluation",
+          "Deep Learning",
+          "Transfer Learning",
+          "Data Ethics",
+          "Decision Tree Learning",
+          "Logistic Regression",
+          "Model Training",
+          "Artificial Neural Networks"
+        ],
+        "teaches": [
+          "Build and train a neural network with TensorFlow to perform multi-class classification",
+          "Apply best practices for machine learning development so that your models generalize to data and tasks in the real world",
+          "Build and use decision trees and tree ensemble methods, including random forests and boosted trees"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "category": "Partially Free"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.909090909090909,
+          "bestRating": 5,
+          "ratingCount": 8690
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "DeepLearning.AI",
+          "url": "https://www.deeplearning.ai"
+        },
+        "educationalLevel": "Beginner",
+        "totalHistoricalEnrollment": 459426,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fi",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "ms",
+          "nl",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Neural Networks",
+            "description": "This week, you'll learn about neural networks and how to use them for classification tasks.  You'll use the TensorFlow framework to build a neural network with just a few lines of code.  Then, dive deeper by learning how to code up your own neural network in Python, \"from scratch\".  Optionally, you can learn more about how neural network computations are implemented efficiently using parallel processing (vectorization).",
+            "timeRequired": "PT7H21M36S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Neural network training",
+            "description": "This week, you'll learn how to train your model in TensorFlow, and also learn about other important activation functions (besides the sigmoid function), and where to use each type in a neural network.  You'll also learn how to go beyond binary classification to multiclass classification (3 or more categories).  Multiclass classification will introduce you to a new activation function and a new loss function.  Optionally, you can also learn about the difference between multiclass classification and multi-label classification.  You'll learn about the Adam optimizer, and why it's an improvement upon regular gradient descent for neural network training.  Finally, you will get a brief introduction to other layer types besides the one you've seen thus far.",
+            "timeRequired": "PT10H34M45S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Advice for applying machine learning",
+            "description": "This week you'll learn best practices for training and evaluating your learning algorithms to improve performance.  This will cover a wide range of useful advice about the machine learning lifecycle, tuning your model, and also improving your training data.",
+            "timeRequired": "PT8H24M20S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Decision trees",
+            "description": "This week, you'll learn about a practical and very commonly used learning algorithm the decision tree.  You'll also learn about variations of the decision tree, including random forests and boosted trees (XGBoost).",
+            "timeRequired": "PT7H57M57S"
+          }
+        ],
+        "coursePrerequisites": [
+          "We recommend completing Supervised Learning: Regression and Classification - course 1 of the Machine Learning Specialization."
+        ],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "MN"
+            },
+            "datePublished": "2023-07-30T00:00:00.000Z",
+            "reviewBody": "Another fantastic course by Andrew Ng! He covers neural networks, decision trees, random forest, and XGBoost models really well. I like that he shares his intuition behind every concept he explains.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AS"
+            },
+            "datePublished": "2025-03-21T00:00:00.000Z",
+            "reviewBody": "Really well explained course, keeping the lessons lengths short and explained in easy language. I am amazed at how much I feel I have learned in the last few weeks since I started this course. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AK"
+            },
+            "datePublished": "2024-07-12T00:00:00.000Z",
+            "reviewBody": "what amazing course, I had never thought that i could understand these complex ml algorithm but this course not only made me understand them also taught me create these models from scratch🤯",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "HI"
+            },
+            "datePublished": "2024-04-18T00:00:00.000Z",
+            "reviewBody": "This showcases key points and advice on building a good model via optimizing model hyperparameters hence making the learner able to debug and tune the model for the particular situation.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "SM"
+            },
+            "datePublished": "2022-08-06T00:00:00.000Z",
+            "reviewBody": "The course was fantastic! I really enjoyed every part, every video, every quiz, every optional lab, every assignment of the course. It was a pretty memorable ride to have come this far.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT34H18M38S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Andrew Ng",
+              "description": "Founder, DeepLearning.AI & Co-founder, Coursera",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/2a/6192a04f1311e7ba12057425631cbc/AndrewNg-Headshot.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "DeepLearning.AI",
+      "instructors": [
+        "Andrew Ng (Founder, DeepLearning.AI & Co-founder, Coursera)"
+      ],
+      "level": "Beginner",
+      "workload": "PT34H18M38S",
+      "enrollment": 459426,
+      "rating": {
+        "ratingValue": 4.909090909090909,
+        "reviewCount": null
+      },
+      "prerequisites": [
+        "We recommend completing Supervised Learning: Regression and Classification - course 1 of the Machine Learning Specialization."
+      ],
+      "skills": [
+        "Build and train a neural network with TensorFlow to perform multi-class classification",
+        "Apply best practices for machine learning development so that your models generalize to data and tasks in the real world",
+        "Build and use decision trees and tree ensemble methods, including random forests and boosted trees"
+      ],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fi",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "ms",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Neural Networks",
+          "time_required": "PT7H21M36S"
+        },
+        {
+          "module_name": "Neural network training",
+          "time_required": "PT10H34M45S"
+        },
+        {
+          "module_name": "Advice for applying machine learning",
+          "time_required": "PT8H24M20S"
+        },
+        {
+          "module_name": "Decision trees",
+          "time_required": "PT7H57M57S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Advanced Learning Algorithms\nProvider/University: DeepLearning.AI\nInstructors: Andrew Ng (Founder, DeepLearning.AI & Co-founder, Coursera)\nDifficulty Level: Beginner\nTotal Workload/Duration: PT34H18M38S\nTotal Enrollment: 459426 students\nRating: 4.909090909090909 / 5.0 (None reviews)\nPrerequisites: ['We recommend completing Supervised Learning: Regression and Classification - course 1 of the Machine Learning Specialization.']\nSkills Gained: Build and train a neural network with TensorFlow to perform multi-class classification, Apply best practices for machine learning development so that your models generalize to data and tasks in the real world, Build and use decision trees and tree ensemble methods, including random forests and boosted trees\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fi, fr, hi, hu, id, it, ja, kk, ko, ms, nl, pl, ps, pt, ru, sv, th, tr, uk, ur, uz, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nIn the second course of the Machine Learning Specialization, you will:\n• Build and train a neural network with TensorFlow to perform multi-class classification\n• Apply best practices for machine learning development so that your models generalize to data and tasks in the real world\n• Build and use decision trees and tree ensemble methods, including random forests and boosted trees\n\nThe Machine Learning Specialization is a foundational online program created in collaboration between DeepLearning.\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Neural Networks (Duration: PT7H21M36S)\n- Module: Neural network training (Duration: PT10H34M45S)\n- Module: Advice for applying machine learning (Duration: PT8H24M20S)\n- Module: Decision trees (Duration: PT7H57M57S)",
+    "title": "Advanced Learning Algorithms"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b926"
+    },
+    "source": "coursera",
+    "url": "https://www.coursera.org/learn/ai-for-everyone",
+    "crawled_at": "2026-07-25T10:42:03.638769+00:00",
+    "department_raw": "machine learning",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/ai-for-everyone",
+        "name": "AI For Everyone",
+        "description": "AI is not only for engineers. If you want your organization to become better at using AI, this is the course to tell everyone--especially your non-technical colleagues--to take. \n\nIn this course, you will learn:\n\n- The meaning behind common AI terminology, including neural networks, machine learning, deep learning, and data science\n- What AI realistically can--and cannot--do\n- How to spot opportunities to apply AI to problems in your own organization\n- What it feels like to build machine learnin",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/e6/1e86d7a77b4c79a6e9c6e6126a9aa5/BC-5768_VisMerch-Phase-3-Assets_Google_AI_3_DeepLearning_AIForEveryone.png"
+        ],
+        "about": [
+          "AI Enablement",
+          "Machine Learning",
+          "Data Ethics",
+          "AI Product Strategy",
+          "AI Integrations",
+          "AI literacy",
+          "Data Science",
+          "Responsible AI",
+          "Artificial Neural Networks",
+          "Artificial Intelligence",
+          "Applied Machine Learning",
+          "Deep Learning"
+        ],
+        "teaches": [],
+        "offers": {
+          "@type": "Offer",
+          "category": "Partially Free"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.785953878406708,
+          "bestRating": 5,
+          "ratingCount": 52470
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "DeepLearning.AI",
+          "url": "https://www.deeplearning.ai"
+        },
+        "educationalLevel": "Beginner",
+        "totalHistoricalEnrollment": 2566376,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "km",
+          "ko",
+          "ms",
+          "nl",
+          "or",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "What is AI?",
+            "description": "",
+            "timeRequired": "PT1H49M3S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Building AI Projects",
+            "description": "",
+            "timeRequired": "PT1H26M52S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Building AI In Your Company",
+            "description": "",
+            "timeRequired": "PT2H5M45S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "AI and Society",
+            "description": "",
+            "timeRequired": "PT1H35M26S"
+          }
+        ],
+        "coursePrerequisites": [
+          ""
+        ],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "KN"
+            },
+            "datePublished": "2023-02-14T00:00:00.000Z",
+            "reviewBody": " The course provided an excellent introduction, explaining what AI is and what it is actually capable of.  Explaining how results were accomplished and how the process works were very informative.    ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AP"
+            },
+            "datePublished": "2021-04-25T00:00:00.000Z",
+            "reviewBody": "Really good course. It provides a good overview of key issues in AI. Useful course for non-technical business leaders wanting to understand key concepts in AI which they can take back to their firms. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AP"
+            },
+            "datePublished": "2025-06-16T00:00:00.000Z",
+            "reviewBody": "Really good course. It provides a good overview of key issues in AI. Useful course for non-technical business leaders wanting to understand key concepts in AI which they can take back to their firms.\n",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "K"
+            },
+            "datePublished": "2020-06-25T00:00:00.000Z",
+            "reviewBody": "Awesome explanation with examples for each point discussed. The best course I have ever attended. Thumbs up to the course instructor sir. His experience shows up in his explanation. Kudos to you sir. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "SB"
+            },
+            "datePublished": "2020-12-30T00:00:00.000Z",
+            "reviewBody": "Interesting, and motivating.  Provides the overview and encouraged me to think about how easily AI can be integrated into company job tasks. Thank you, you have given me shown me a path to the future.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT6H57M6S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Andrew Ng",
+              "description": "Founder, DeepLearning.AI & Co-founder, Coursera",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/2a/6192a04f1311e7ba12057425631cbc/AndrewNg-Headshot.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "DeepLearning.AI",
+      "instructors": [
+        "Andrew Ng (Founder, DeepLearning.AI & Co-founder, Coursera)"
+      ],
+      "level": "Beginner",
+      "workload": "PT6H57M6S",
+      "enrollment": 2566376,
+      "rating": {
+        "ratingValue": 4.785953878406708,
+        "reviewCount": null
+      },
+      "prerequisites": [
+        ""
+      ],
+      "skills": [],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "km",
+        "ko",
+        "ms",
+        "nl",
+        "or",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "What is AI?",
+          "time_required": "PT1H49M3S"
+        },
+        {
+          "module_name": "Building AI Projects",
+          "time_required": "PT1H26M52S"
+        },
+        {
+          "module_name": "Building AI In Your Company",
+          "time_required": "PT2H5M45S"
+        },
+        {
+          "module_name": "AI and Society",
+          "time_required": "PT1H35M26S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: AI For Everyone\nProvider/University: DeepLearning.AI\nInstructors: Andrew Ng (Founder, DeepLearning.AI & Co-founder, Coursera)\nDifficulty Level: Beginner\nTotal Workload/Duration: PT6H57M6S\nTotal Enrollment: 2566376 students\nRating: 4.785953878406708 / 5.0 (None reviews)\nPrerequisites: ['']\nSkills Gained: N/A\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, km, ko, ms, nl, or, pl, ps, pt, ru, sv, th, tr, uk, ur, uz, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nAI is not only for engineers. If you want your organization to become better at using AI, this is the course to tell everyone--especially your non-technical colleagues--to take. \n\nIn this course, you will learn:\n\n- The meaning behind common AI terminology, including neural networks, machine learning, deep learning, and data science\n- What AI realistically can--and cannot--do\n- How to spot opportunities to apply AI to problems in your own organization\n- What it feels like to build machine learnin\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: What is AI? (Duration: PT1H49M3S)\n- Module: Building AI Projects (Duration: PT1H26M52S)\n- Module: Building AI In Your Company (Duration: PT2H5M45S)\n- Module: AI and Society (Duration: PT1H35M26S)",
+    "title": "AI For Everyone"
+  },
+  {
+    "_id": {
+      "$oid": "6a64907bb821e6cab7b7b8f9"
+    },
+    "url": "https://www.coursera.org/learn/algorithms-part1",
+    "source": "coursera",
+    "crawled_at": "2026-07-26T02:06:39.238586+00:00",
+    "department_raw": "economics",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/algorithms-part1",
+        "name": "Algorithms, Part I",
+        "description": "This course covers the essential information that every serious programmer needs to know about algorithms and data structures, with emphasis on applications and scientific performance analysis of Java implementations. Part I covers elementary data structures, sorting, and searching algorithms. Part II focuses on graph- and string-processing algorithms.\n\nAll the features of this course are available for free. People who are interested in digging deeper into the content may wish to obtain the text",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/e3/b971b05cfe11e89d97d1bd932bfd30/algs4partI-logo.png"
+        ],
+        "about": [
+          "Java",
+          "Data Structures",
+          "Computational Thinking",
+          "Algorithms",
+          "Java Programming",
+          "Graph Theory",
+          "Spatial Data Analysis",
+          "Memory Management",
+          "Performance Testing"
+        ],
+        "teaches": [],
+        "offers": {
+          "@type": "Offer",
+          "category": "Free"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.855918232772832,
+          "bestRating": 5,
+          "ratingCount": 12132
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "Princeton University",
+          "url": "http://www.princeton.edu/"
+        },
+        "educationalLevel": "Intermediate",
+        "totalHistoricalEnrollment": 1464299,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Course Introduction",
+            "description": "Welcome to Algorithms, Part I.",
+            "timeRequired": "PT1H10M22S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Union−Find",
+            "description": "We illustrate our basic approach to developing and analyzing algorithms by considering the dynamic connectivity problem. We introduce the union−find data type and consider several implementations (quick find, quick union, weighted quick union, and weighted quick union with path compression). Finally, we apply the union−find data type to the percolation problem from physical chemistry.",
+            "timeRequired": "PT8H51M56S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Analysis of Algorithms",
+            "description": "The basis of our approach for analyzing the performance of algorithms is the scientific method. We begin by performing computational experiments to measure the running times of our programs. We use these measurements to develop hypotheses about performance. Next, we create mathematical models to explain their behavior. Finally, we consider analyzing the memory usage of our Java programs.",
+            "timeRequired": "PT1H5M34S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Stacks and Queues",
+            "description": "We consider two fundamental data types for storing collections of objects: the stack and the queue. We implement each using either a singly-linked list or a resizing array. We introduce two advanced Java features—generics and iterators—that simplify client code. Finally, we consider various applications of stacks and queues ranging from parsing arithmetic expressions to simulating queueing systems.",
+            "timeRequired": "PT9H1M59S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Elementary Sorts",
+            "description": "We introduce the sorting problem and Java's Comparable interface. We study two elementary sorting methods (selection sort and insertion sort) and a variation of one of them (shellsort). We also consider two algorithms for uniformly shuffling an array. We conclude with an application of sorting to computing the convex hull via the Graham scan algorithm.",
+            "timeRequired": "PT1H3M26S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Mergesort",
+            "description": "We study the mergesort algorithm and show that it guarantees to sort any array of n items with at most n lg n compares. We also consider a nonrecursive, bottom-up version. We prove that any compare-based sorting algorithm must make at least  n lg n compares in the worst case. We discuss using different orderings for the objects that we are sorting and the related concept of stability.",
+            "timeRequired": "PT8H48M41.82S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Quicksort",
+            "description": "We introduce and implement the randomized quicksort algorithm and analyze its performance. We also consider randomized quickselect, a quicksort variant which finds the kth smallest item in linear time. Finally, we consider 3-way quicksort, a variant of quicksort that works especially well in the presence of duplicate keys.",
+            "timeRequired": "PT49M56S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Priority Queues",
+            "description": "We introduce the priority queue data type and an efficient implementation using the binary heap data structure. This implementation also leads to an efficient sorting algorithm known as heapsort. We conclude with an applications of priority queues where we simulate the motion of n particles subject to the laws of elastic collision. ",
+            "timeRequired": "PT9H23M35S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Elementary Symbol Tables",
+            "description": "We define an API for symbol tables (also known as associative arrays, maps, or dictionaries) and describe two elementary implementations using a sorted array (binary search) and an unordered list (sequential search). When the keys are Comparable, we define an extended API that includes the additional methods min, max floor, ceiling, rank, and select. To develop an efficient implementation of this API, we study the binary search tree data structure and analyze its performance.",
+            "timeRequired": "PT1H47M20S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Balanced Search Trees",
+            "description": "In this lecture, our goal is to develop a symbol table with guaranteed logarithmic performance for search and insert (and many other operations). We begin with 2−3 trees, which are easy to analyze but hard to implement. Next, we consider red−black binary search trees, which we view as a novel way to implement 2−3 trees as binary search trees. Finally, we introduce B-trees, a generalization of 2−3 trees that are widely used to implement file systems.",
+            "timeRequired": "PT1H43M2S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Geometric Applications of BSTs",
+            "description": "We start with 1d and 2d range searching, where the goal is to find all points in a given 1d or 2d interval. To accomplish this, we consider kd-trees, a natural generalization of BSTs when the keys are points in the plane (or higher dimensions). We also consider intersection problems, where the goal is to find all intersections among a set of line segments or rectangles.",
+            "timeRequired": "PT9H5M42.194S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Hash Tables",
+            "description": "We begin by describing the desirable properties of hash function and how to implement them in Java, including a fundamental tenet known as the uniform hashing assumption that underlies the potential success of a hashing application. Then, we consider two strategies for implementing hash tables—separate chaining and linear probing. Both strategies yield constant-time performance for search and insert under the uniform hashing assumption. ",
+            "timeRequired": "PT1H18S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Symbol Table Applications",
+            "description": "We consider various applications of symbol tables including sets, dictionary clients, indexing clients, and sparse vectors.",
+            "timeRequired": "PT26M16S"
+          }
+        ],
+        "coursePrerequisites": [],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "TT"
+            },
+            "datePublished": "2023-09-01T00:00:00.000Z",
+            "reviewBody": "The fact that it's free is just crazy\n\nAnd don't get discouraged by the fact that it's in Java, it doesn't really matter, you don't need in-depth knowledge of java to write the stuff required here.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "GH"
+            },
+            "datePublished": "2019-07-03T00:00:00.000Z",
+            "reviewBody": "Excellent course, great material and the structure of the class allowed me to learn in depth and practice independently. I also appreciated the complexity of the automated assignment evaluation. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "SP"
+            },
+            "datePublished": "2020-09-09T00:00:00.000Z",
+            "reviewBody": "It was an wonder ful course that makes me proud and I was little disappointed that I can't get my certification after completion of it I was really tried hard to get on to so provide certificate ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "ZZ"
+            },
+            "datePublished": "2025-07-07T00:00:00.000Z",
+            "reviewBody": "I mean it is alright like, you have to use some LLM in order for you to understand the code in current version of Java or any language you use to learn here. Very good explanations are provided.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "JJ"
+            },
+            "datePublished": "2020-06-09T00:00:00.000Z",
+            "reviewBody": "The course is good and the concepts are clear to understand. Best course to choose if you want to learn Algorithms completely. Each and every concept is explained with good number of examples. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT54H18M8.014S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Kevin Wayne",
+              "description": "Computer Science",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/cd/336e8cbec84c51aa62a7b2e96c138f/kevin-wayne.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "Princeton University",
+      "instructors": [
+        "Kevin Wayne (Computer Science)"
+      ],
+      "level": "Intermediate",
+      "workload": "PT54H18M8.014S",
+      "enrollment": 1464299,
+      "rating": {
+        "ratingValue": 4.855918232772832,
+        "reviewCount": null
+      },
+      "prerequisites": [],
+      "skills": [],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Course Introduction",
+          "time_required": "PT1H10M22S"
+        },
+        {
+          "module_name": "Union−Find",
+          "time_required": "PT8H51M56S"
+        },
+        {
+          "module_name": "Analysis of Algorithms",
+          "time_required": "PT1H5M34S"
+        },
+        {
+          "module_name": "Stacks and Queues",
+          "time_required": "PT9H1M59S"
+        },
+        {
+          "module_name": "Elementary Sorts",
+          "time_required": "PT1H3M26S"
+        },
+        {
+          "module_name": "Mergesort",
+          "time_required": "PT8H48M41.82S"
+        },
+        {
+          "module_name": "Quicksort",
+          "time_required": "PT49M56S"
+        },
+        {
+          "module_name": "Priority Queues",
+          "time_required": "PT9H23M35S"
+        },
+        {
+          "module_name": "Elementary Symbol Tables",
+          "time_required": "PT1H47M20S"
+        },
+        {
+          "module_name": "Balanced Search Trees",
+          "time_required": "PT1H43M2S"
+        },
+        {
+          "module_name": "Geometric Applications of BSTs",
+          "time_required": "PT9H5M42.194S"
+        },
+        {
+          "module_name": "Hash Tables",
+          "time_required": "PT1H18S"
+        },
+        {
+          "module_name": "Symbol Table Applications",
+          "time_required": "PT26M16S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Algorithms, Part I\nProvider/University: Princeton University\nInstructors: Kevin Wayne (Computer Science)\nDifficulty Level: Intermediate\nTotal Workload/Duration: PT54H18M8.014S\nTotal Enrollment: 1464299 students\nRating: 4.855918232772832 / 5.0 (None reviews)\nPrerequisites: None specified\nSkills Gained: N/A\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, ko, nl, pl, ps, pt, ru, sv, th, tr, uk, ur, uz, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nThis course covers the essential information that every serious programmer needs to know about algorithms and data structures, with emphasis on applications and scientific performance analysis of Java implementations. Part I covers elementary data structures, sorting, and searching algorithms. Part II focuses on graph- and string-processing algorithms.\n\nAll the features of this course are available for free. People who are interested in digging deeper into the content may wish to obtain the text\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Course Introduction (Duration: PT1H10M22S)\n- Module: Union−Find (Duration: PT8H51M56S)\n- Module: Analysis of Algorithms (Duration: PT1H5M34S)\n- Module: Stacks and Queues (Duration: PT9H1M59S)\n- Module: Elementary Sorts (Duration: PT1H3M26S)\n- Module: Mergesort (Duration: PT8H48M41.82S)\n- Module: Quicksort (Duration: PT49M56S)\n- Module: Priority Queues (Duration: PT9H23M35S)\n- Module: Elementary Symbol Tables (Duration: PT1H47M20S)\n- Module: Balanced Search Trees (Duration: PT1H43M2S)\n- Module: Geometric Applications of BSTs (Duration: PT9H5M42.194S)\n- Module: Hash Tables (Duration: PT1H18S)\n- Module: Symbol Table Applications (Duration: PT26M16S)",
+    "title": "Algorithms, Part I"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b940"
+    },
+    "source": "coursera",
+    "url": "https://www.coursera.org/learn/algorithms-searching-sorting-indexing",
+    "crawled_at": "2026-07-25T10:42:39.726044+00:00",
+    "department_raw": "algorithms",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/algorithms-searching-sorting-indexing",
+        "name": "Algorithms for Searching, Sorting, and Indexing",
+        "description": "This course covers basics of algorithm design and analysis, as well as algorithms for sorting arrays, data structures such as priority queues, hash functions, and applications such as Bloom filters.\n\nAlgorithms for Searching, Sorting, and Indexing can be taken for academic credit as part of CU Boulder’s Master of Science in Data Science (MS-DS) degree offered on the Coursera platform. The MS-DS is an interdisciplinary degree that brings together faculty from CU Boulder’s departments of Applied M",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/1c/4e18fbce6e4218a17dac1bd39de9be/314785.jpg"
+        ],
+        "about": [
+          "Algorithms",
+          "Data Science",
+          "Computational Thinking",
+          "Analysis",
+          "Programming Principles",
+          "Python Programming",
+          "Probability & Statistics",
+          "Data Structures",
+          "Theoretical Computer Science"
+        ],
+        "teaches": [
+          "Explain fundamental concepts for algorithmic searching and sorting",
+          "Describe heap data structures and analyze heap components, such as arrays and priority queues",
+          "Design basic algorithms to implement sorting, selection, and hash functions in heap data structures"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "category": "Subscription"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.672862453531598,
+          "bestRating": 5,
+          "ratingCount": 538
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "University of Colorado Boulder",
+          "url": "http://www.colorado.edu/"
+        },
+        "educationalLevel": "Intermediate",
+        "totalHistoricalEnrollment": 67662,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Basics of Algorithms Through Searching and Sorting",
+            "description": "In this module the student will learn the very basics of algorithms through three examples: insertion sort (sort an array in ascending/descending order); binary search: search whether an element is present in a sorted array and if yes, find its index; and merge sort (a faster method for sorting an array). Through these algorithms the student will be introduced to the analysis of algorithms -- i.e, proving that the algorithm is correct for the task it has been designed for and  establishing a bound on how the time taken to execute the algorithm grows as a function of input. The student is also exposed to the notion of a faster algorithm and asymptotic complexity through the O, big-Omega and big-Theta notations.",
+            "timeRequired": "PT10H32M37S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Heaps and Hashtable Data Structures",
+            "description": "In this module, the student will learn about the basics of data structures that organize data to make certain types of operations faster. The module starts with a broad introduction to data structures and talks about some simple data structures such as first-in first out queues and last-in first out stack. Next, we introduce the heap data structure and the basic properties of heaps. This is followed by algorithms for insertion, deletion and finding the minimum element of a heap along with their time complexities. Finally, we will study the priority queue data structure and showcase some applications.",
+            "timeRequired": "PT9H10M6S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Randomization: Quicksort, Quickselect, and Hashtables",
+            "description": "We will go through the quicksort and quickselect algorithms for sorting and selecting the kth smallest element in an array efficiently. This will also be an introduction to the role of randomization in algorithm design. Next, we will study hashtables: a highly useful data structure that allows for efficient search and retrieval from large amounts of data. We will learn about the basic principles of hash-table and operations on hashtables.",
+            "timeRequired": "PT9H2M26S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Applications of Hashtables",
+            "description": "In this module, we will learn randomized pivot selection for quicksort and quickselect.  We will learn how to analyze the complexity of the randomized quicksort/quickselect algorithms. We  will learn open address hashing: a technique that simplifies hashtable design. Next we will study the design of hash functions and their analysis.   Finally, we present and analyze Bloom filters that are used in various applications such as querying streaming data and counting.",
+            "timeRequired": "PT6H23M13S"
+          }
+        ],
+        "coursePrerequisites": [],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "QN"
+            },
+            "datePublished": "2022-08-30T00:00:00.000Z",
+            "reviewBody": "Week 4 about Hashtable is a little difficult to understand! I need more exercise and programming for week 4.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 4
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "VO"
+            },
+            "datePublished": "2025-01-03T00:00:00.000Z",
+            "reviewBody": "Very well explained, and I enjoyed the programming exercises that tied in very well with teh material covered in the lectures",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "T"
+            },
+            "datePublished": "2022-07-25T00:00:00.000Z",
+            "reviewBody": "Very engaging and clear lessons and quizzes. There're only some typos but they don't hinder the learning process",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "C"
+            },
+            "datePublished": "2025-01-01T00:00:00.000Z",
+            "reviewBody": "The math is pretty hard to follow and the assignments can be confusing (at first), but the content is worth not giving up (especially week 4 IMO).",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 4
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "YG"
+            },
+            "datePublished": "2024-05-21T00:00:00.000Z",
+            "reviewBody": "Dr. Sankaranarayanan's lectures are a delight as he manages to make a pretty dry subject both interesting and practical.  ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT35H8M22S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Sriram Sankaranarayanan",
+              "description": "Department of Computer Science",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/f5/26aa2d4a9a809f01485d10f5a91a67/sriram-square.png"
+            }
+          }
+        ]
+      },
+      "provider": "University of Colorado Boulder",
+      "instructors": [
+        "Sriram Sankaranarayanan (Department of Computer Science)"
+      ],
+      "level": "Intermediate",
+      "workload": "PT35H8M22S",
+      "enrollment": 67662,
+      "rating": {
+        "ratingValue": 4.672862453531598,
+        "reviewCount": null
+      },
+      "prerequisites": [],
+      "skills": [
+        "Explain fundamental concepts for algorithmic searching and sorting",
+        "Describe heap data structures and analyze heap components, such as arrays and priority queues",
+        "Design basic algorithms to implement sorting, selection, and hash functions in heap data structures"
+      ],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Basics of Algorithms Through Searching and Sorting",
+          "time_required": "PT10H32M37S"
+        },
+        {
+          "module_name": "Heaps and Hashtable Data Structures",
+          "time_required": "PT9H10M6S"
+        },
+        {
+          "module_name": "Randomization: Quicksort, Quickselect, and Hashtables",
+          "time_required": "PT9H2M26S"
+        },
+        {
+          "module_name": "Applications of Hashtables",
+          "time_required": "PT6H23M13S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Algorithms for Searching, Sorting, and Indexing\nProvider/University: University of Colorado Boulder\nInstructors: Sriram Sankaranarayanan (Department of Computer Science)\nDifficulty Level: Intermediate\nTotal Workload/Duration: PT35H8M22S\nTotal Enrollment: 67662 students\nRating: 4.672862453531598 / 5.0 (None reviews)\nPrerequisites: None specified\nSkills Gained: Explain fundamental concepts for algorithmic searching and sorting, Describe heap data structures and analyze heap components, such as arrays and priority queues, Design basic algorithms to implement sorting, selection, and hash functions in heap data structures\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, ko, nl, pl, ps, pt, ru, sv, th, tr, uk, ur, uz, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nThis course covers basics of algorithm design and analysis, as well as algorithms for sorting arrays, data structures such as priority queues, hash functions, and applications such as Bloom filters.\n\nAlgorithms for Searching, Sorting, and Indexing can be taken for academic credit as part of CU Boulder’s Master of Science in Data Science (MS-DS) degree offered on the Coursera platform. The MS-DS is an interdisciplinary degree that brings together faculty from CU Boulder’s departments of Applied M\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Basics of Algorithms Through Searching and Sorting (Duration: PT10H32M37S)\n- Module: Heaps and Hashtable Data Structures (Duration: PT9H10M6S)\n- Module: Randomization: Quicksort, Quickselect, and Hashtables (Duration: PT9H2M26S)\n- Module: Applications of Hashtables (Duration: PT6H23M13S)",
+    "title": "Algorithms for Searching, Sorting, and Indexing"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b923"
+    },
+    "url": "https://www.coursera.org/learn/bits-data-structures-and-algorithms",
+    "source": "coursera",
+    "crawled_at": "2026-07-25T10:42:41.664105+00:00",
+    "department_raw": "algorithms",
+    "raw_meta": {
+      "provider": "",
+      "instructors": [],
+      "level": "",
+      "workload": "",
+      "enrollment": null,
+      "rating": null,
+      "prerequisites": "",
+      "skills": [],
+      "languages": [],
+      "certificate_type": "",
+      "financial_aid": false,
+      "syllabus_sections": []
+    },
+    "syllabus_raw": "Course Title: Data Structures and Algorithms\nProvider/University: Coursera Partner\nInstructors: Coursera Faculty\nDifficulty Level: All Levels\nTotal Workload/Duration: Flexible\nTotal Enrollment: N/A students\nRating: N/A / 5.0 (0 reviews)\nPrerequisites: None specified\nSkills Gained: N/A\nLanguages & Subtitles: English\nCertificate & Aid:  (Financial Aid: False)\n\n--- COURSE DESCRIPTION ---\n\n--- DETAILED SYLLABUS & MODULES ---\nImplement and manipulate data structures (arrays, linked lists, stacks, queues) for efficient data management in software development.\nApply sorting algorithms (quicksort, mergesort, insertion sort) to optimize data organization and retrieval for solving real-world problems.\nDesign and analyze graph algorithms (BFS, DFS, shortest paths) to address complex network-related challenges in data management.\nUtilize tree structures (binary trees, AVL trees) and hash tables for rapid data access and storage, enhancing computational efficiency.\nTo access course materials, assignments, and earn a Certificate, you'll need to purchase the Certificate experience when you enroll in a course. Eligible learners may also have the option to start with a Free Trial. Some courses may also offer a Full Course, No Certificate option. This lets you access course materials, submit required assessments, and receive a final grade, but you won't be able to earn or purchase a Certificate.\nWhen you purchase a Certificate you get access to all course materials, including graded assignments. Upon completing the course, your electronic Certificate will be added to your Accomplishments page - from there, you can print your Certificate or add it to your LinkedIn profile.\nYes. In select learning programs, you can apply for financial aid or a scholarship if you can’t afford the enrollment fee. If fin aid or scholarship is available for your learning program selection, you’ll find a link to apply on the description page.",
+    "title": "Data Structures and Algorithms"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b91b"
+    },
+    "url": "https://www.coursera.org/learn/bits-discrete-mathematics-computer-science-engineering",
+    "source": "coursera",
+    "crawled_at": "2026-07-25T10:41:49.351280+00:00",
+    "department_raw": "computer science",
+    "raw_meta": {
+      "provider": "",
+      "instructors": [],
+      "level": "",
+      "workload": "",
+      "enrollment": null,
+      "rating": null,
+      "prerequisites": "",
+      "skills": [],
+      "languages": [],
+      "certificate_type": "",
+      "financial_aid": false,
+      "syllabus_sections": []
+    },
+    "syllabus_raw": "Course Title: Discrete Mathematics for Computer Science and Engineering\nProvider/University: Coursera Partner\nInstructors: Coursera Faculty\nDifficulty Level: All Levels\nTotal Workload/Duration: Flexible\nTotal Enrollment: N/A students\nRating: N/A / 5.0 (0 reviews)\nPrerequisites: None specified\nSkills Gained: N/A\nLanguages & Subtitles: English\nCertificate & Aid:  (Financial Aid: False)\n\n--- COURSE DESCRIPTION ---\n\n--- DETAILED SYLLABUS & MODULES ---\nAnalyse and assess complex problems by applying set theory and functions, ensuring accurate and efficient solutions are developed.\nDesign and evaluate graph-based models to optimise algorithms and enhance network analysis in cryptography and database management contexts.\nCritique mathematical proofs and reasoning to enhance problem-solving skills in varied scenarios.\nInnovate discrete structures to efficiently solve problems in data structures, operating systems, and computation theory.\nTo access course materials, assignments, and earn a Certificate, you'll need to purchase the Certificate experience when you enroll in a course. Eligible learners may also have the option to start with a Free Trial. Some courses may also offer a Full Course, No Certificate option. This lets you access course materials, submit required assessments, and receive a final grade, but you won't be able to earn or purchase a Certificate.\nWhen you enroll in the course, you get access to all of the courses in the Specialization, and you earn a certificate when you complete the work. Your electronic Certificate will be added to your Accomplishments page - from there, you can print your Certificate or add it to your LinkedIn profile.\nYes. In select learning programs, you can apply for financial aid or a scholarship if you can’t afford the enrollment fee. If fin aid or scholarship is available for your learning program selection, you’ll find a link to apply on the description page.",
+    "title": "Discrete Mathematics for Computer Science and Engineering"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b921"
+    },
+    "url": "https://www.coursera.org/learn/c-for-everyone",
+    "source": "coursera",
+    "crawled_at": "2026-07-25T10:41:55.501157+00:00",
+    "department_raw": "computer science",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/c-for-everyone",
+        "name": "C for Everyone, Part 1: Programming Fundamentals",
+        "description": "This course is for everyone. In the new world we live in, coding is a universally valuable skill, whether you're a scientist, artist, or a humanist. Algorithms are everywhere, and we all have to understand how they work. The C language is particularly well suited as an introduction to coding: It's a tried-and-true language, and it allows you to understand computing processes at a deep level. \n\nThis course is the first part of a two-course sequence. It is a hands-on introduction to programming in",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/da/bb19ee6bd54bc7926f981bac230c21/CThumbnail_PartA-01.jpg"
+        ],
+        "about": [
+          "Memory Management",
+          "Programming Principles",
+          "Program Development",
+          "C and C++",
+          "Computational Logic"
+        ],
+        "teaches": [
+          "Write, compile, and debug C programs using correct syntax, data types, control structures, functions, and arrays.",
+          "Apply core programming concepts to solve computational problems and implement common algorithms.",
+          "Identify, analyze, and troubleshoot logical errors in C programs, applying debugging strategies to write clear, well-structured code."
+        ],
+        "offers": {
+          "@type": "Offer",
+          "category": "Subscription"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.487542385375202,
+          "bestRating": 5,
+          "ratingCount": 6783
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "University of California, Santa Cruz",
+          "url": "http://www.ucsc.edu/"
+        },
+        "educationalLevel": "Beginner",
+        "totalHistoricalEnrollment": 343252,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "de",
+          "el",
+          "es",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "pl",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Introduction",
+            "description": "Welcome to C for Everyone, Part 1! This course will guide you step by step from basic syntax and data types to control flow, functions, recursion, arrays, and pointers, giving you the skills to write clear, well-structured C programs. In this module, you’ll learn the basics of the C language, explore its history, and write your first programs. You’ll practice compiling, debugging, and formatting code, then complete a first set of programming activities.",
+            "timeRequired": "PT2H17M33S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Lexical Elements and Data Types",
+            "description": "In this module, you’ll dive deeper into the structure of C programs by exploring lexical elements, data types, and expressions. You’ll learn how to use operators, declarations, and fundamental types like int, char, and float, and understand how expressions are evaluated. You’ll build confidence in writing clear, well-structured C programs and apply these skills in programming tasks.",
+            "timeRequired": "PT2H52M3S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Flow of Control and Simple Functions",
+            "description": "In this module, you’ll learn how C programs make decisions and repeat actions through conditional and iterative statements. You’ll explore if, while, and for statements, understand how logical and relational operators control program flow, and discover why goto should be avoided. You’ll also write simple functions, applying these concepts in hands-on coding activities.",
+            "timeRequired": "PT2H11M52S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Advanced Functions, Recursion, Arrays, and Pointers",
+            "description": "In this module, you’ll expand your understanding of functions by exploring prototypes, return statements, and variable scope. You’ll also learn how recursion works through classic examples like factorials and Fibonacci sequences. Finally, you’ll be introduced to arrays and pointers, two of the most powerful features in C.",
+            "timeRequired": "PT1H5M35S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Arrays and pointers",
+            "description": "In this module, you’ll deepen your understanding of how data is stored and accessed in C. You’ll learn to manipulate arrays, simulate call-by-reference, and apply sorting algorithms like bubble sort and merge sort. By the end, you’ll be able to write efficient programs that handle data collections and memory references.",
+            "timeRequired": "PT1H54M58S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Final Exam",
+            "description": "Congratulation! This is the end of the first part of the C for Everyone sequence. You will have an opportunity to assess your learning. ",
+            "timeRequired": "PT1H30M"
+          }
+        ],
+        "coursePrerequisites": [
+          "No prior knowledge of coding is needed for this course. We'll start at the beginning."
+        ],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "HG"
+            },
+            "datePublished": "2022-04-10T00:00:00.000Z",
+            "reviewBody": "It has a good summary of the essentials topics about C.It might have helped if the text in the videos would be more interactive. Even so, the professor and his classes were good explained.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "SM"
+            },
+            "datePublished": "2020-04-28T00:00:00.000Z",
+            "reviewBody": "e will know all the essential knowledge to moe forward. It is a very logical and steady building up procedure. It is an absolutely stunning course. Thanks for professor Iran Pol.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "RC"
+            },
+            "datePublished": "2020-08-31T00:00:00.000Z",
+            "reviewBody": "The course is great , and it's cover all the basic of C language .Without coursera I can't get knowledge from the world best teacher , Thank you Coursera and also the instructor.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "MA"
+            },
+            "datePublished": "2020-06-22T00:00:00.000Z",
+            "reviewBody": "I am really happy I did this course. The instructor is a really experienced teacher. This course gave a good start for learning the fundamentals and moving onto complex programming languages like C++.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "RB"
+            },
+            "datePublished": "2020-04-20T00:00:00.000Z",
+            "reviewBody": "It was really great experience studying in this course.The professor is great, but the part of the course is its well managed assignments and quizzes. Again Hats off to whole team.Thanks.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT11H52M1S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Ira Pohl",
+              "description": "Computer Science",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/57/d5ae53b0bb36d33988476ec25a9fd2/ira-soe.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "University of California, Santa Cruz",
+      "instructors": [
+        "Ira Pohl (Computer Science)"
+      ],
+      "level": "Beginner",
+      "workload": "PT11H52M1S",
+      "enrollment": 343252,
+      "rating": {
+        "ratingValue": 4.487542385375202,
+        "reviewCount": null
+      },
+      "prerequisites": [
+        "No prior knowledge of coding is needed for this course. We'll start at the beginning."
+      ],
+      "skills": [
+        "Write, compile, and debug C programs using correct syntax, data types, control structures, functions, and arrays.",
+        "Apply core programming concepts to solve computational problems and implement common algorithms.",
+        "Identify, analyze, and troubleshoot logical errors in C programs, applying debugging strategies to write clear, well-structured code."
+      ],
+      "languages": [
+        "ar",
+        "de",
+        "el",
+        "es",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Introduction",
+          "time_required": "PT2H17M33S"
+        },
+        {
+          "module_name": "Lexical Elements and Data Types",
+          "time_required": "PT2H52M3S"
+        },
+        {
+          "module_name": "Flow of Control and Simple Functions",
+          "time_required": "PT2H11M52S"
+        },
+        {
+          "module_name": "Advanced Functions, Recursion, Arrays, and Pointers",
+          "time_required": "PT1H5M35S"
+        },
+        {
+          "module_name": "Arrays and pointers",
+          "time_required": "PT1H54M58S"
+        },
+        {
+          "module_name": "Final Exam",
+          "time_required": "PT1H30M"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: C for Everyone, Part 1: Programming Fundamentals\nProvider/University: University of California, Santa Cruz\nInstructors: Ira Pohl (Computer Science)\nDifficulty Level: Beginner\nTotal Workload/Duration: PT11H52M1S\nTotal Enrollment: 343252 students\nRating: 4.487542385375202 / 5.0 (None reviews)\nPrerequisites: [\"No prior knowledge of coding is needed for this course. We'll start at the beginning.\"]\nSkills Gained: Write, compile, and debug C programs using correct syntax, data types, control structures, functions, and arrays., Apply core programming concepts to solve computational problems and implement common algorithms., Identify, analyze, and troubleshoot logical errors in C programs, applying debugging strategies to write clear, well-structured code.\nLanguages & Subtitles: ar, de, el, es, fr, hi, hu, id, it, ja, kk, ko, nl, pl, pt, ru, sv, th, tr, uk, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nThis course is for everyone. In the new world we live in, coding is a universally valuable skill, whether you're a scientist, artist, or a humanist. Algorithms are everywhere, and we all have to understand how they work. The C language is particularly well suited as an introduction to coding: It's a tried-and-true language, and it allows you to understand computing processes at a deep level. \n\nThis course is the first part of a two-course sequence. It is a hands-on introduction to programming in\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Introduction (Duration: PT2H17M33S)\n- Module: Lexical Elements and Data Types (Duration: PT2H52M3S)\n- Module: Flow of Control and Simple Functions (Duration: PT2H11M52S)\n- Module: Advanced Functions, Recursion, Arrays, and Pointers (Duration: PT1H5M35S)\n- Module: Arrays and pointers (Duration: PT1H54M58S)\n- Module: Final Exam (Duration: PT1H30M)",
+    "title": "C for Everyone, Part 1: Programming Fundamentals"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b953"
+    },
+    "url": "https://www.coursera.org/learn/central-banks-monetary-policies",
+    "source": "coursera",
+    "crawled_at": "2026-07-25T10:43:03.842447+00:00",
+    "department_raw": "economics",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/central-banks-monetary-policies",
+        "name": "Central Banks and Monetary Policy",
+        "description": "The purpose of this course is to provide you with an understanding of central bank policies and how such policies affect financial markets and the economy. The main aim of this course is to provide you with insights about the macroeconomic relationships between interest rates, inflation, and unemployment that allow you to assess central bank actions and appreciate how this action will affect the economy. The ability to extract relevant information from financial market and economic data about th",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/c4/4e696de2bf47bfb847543d5cfbd73d/Gies_Coursera-icon.png"
+        ],
+        "about": [
+          "Crisis Intervention",
+          "Financial Systems",
+          "Banking",
+          "Economics",
+          "Bank Regulations",
+          "Market Liquidity",
+          "Financial Market",
+          "Loans",
+          "Capital Markets",
+          "Economics, Policy, and Social Studies",
+          "Financial Policy",
+          "General Lending",
+          "Crisis Management",
+          "Credit Risk",
+          "Financial Regulation"
+        ],
+        "teaches": [
+          "Describe and understand the functioning of the key money markets.",
+          "Describe the main policy objectives of central banks.",
+          "Examine how, by controlling interest rates, monetary policy influences inflation and unemployment.",
+          "Describe how monetary (and fiscal) authorities respond to stress in financial markets."
+        ],
+        "offers": {
+          "@type": "Offer",
+          "category": "Subscription"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.683333333333334,
+          "bestRating": 5,
+          "ratingCount": 120
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "University of Illinois Urbana-Champaign",
+          "url": "http://illinois.edu/"
+        },
+        "educationalLevel": "Intermediate",
+        "totalHistoricalEnrollment": 19763,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Course Orientation and Module 1: Interest Rates",
+            "description": "You will become familiar with the course, your classmates, and our learning environment. The orientation will also help you obtain the technical skills required for the course. You will then study interest rates and financial instruments.",
+            "timeRequired": "PT5H27M4S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Module 2: Monetary Policy",
+            "description": "In this module, we will study the Federal Reserve System, its functions, and its monetary policy tools.",
+            "timeRequired": "PT4H38M14S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Module 3: Economic Impacts of Monetary Policy",
+            "description": "In this module, we will study the link between output, inflation, and unemployment and how monetary policy affects these macroeconomic variables.",
+            "timeRequired": "PT3H33M10S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Module 4: Financial Crises",
+            "description": "In this module, we will study financial crises and policy responses to these crises.",
+            "timeRequired": "PT3H20M52S"
+          }
+        ],
+        "coursePrerequisites": [],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AB"
+            },
+            "datePublished": "2025-11-03T00:00:00.000Z",
+            "reviewBody": "I really learnt a great deal about Monetary policies. Thanks to the wonderful professors.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "C"
+            },
+            "datePublished": "2022-08-22T00:00:00.000Z",
+            "reviewBody": "The course were well structure. I learn a lot from the course and I just want to appreciate the teachers and the organizer s of this course on this platform.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AM"
+            },
+            "datePublished": "2022-09-30T00:00:00.000Z",
+            "reviewBody": "I​t was great to learn these things playing roles at the back end.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "WM"
+            },
+            "datePublished": "2022-10-23T00:00:00.000Z",
+            "reviewBody": "very informative course i highly recommended to every one who is interested in banking as well as financial institutions ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "A"
+            },
+            "datePublished": "2026-04-10T00:00:00.000Z",
+            "reviewBody": "I especially like the teaching style with reference to different case studies.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT16H59M20S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Ralf Meisenzahl",
+              "description": "Department of Finance",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/0f/3e33873a5849a4ab0a7e5ccc955ca5/meisenzahl-ralf-jpg.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "University of Illinois Urbana-Champaign",
+      "instructors": [
+        "Ralf Meisenzahl (Department of Finance)"
+      ],
+      "level": "Intermediate",
+      "workload": "PT16H59M20S",
+      "enrollment": 19763,
+      "rating": {
+        "ratingValue": 4.683333333333334,
+        "reviewCount": null
+      },
+      "prerequisites": [],
+      "skills": [
+        "Describe and understand the functioning of the key money markets.",
+        "Describe the main policy objectives of central banks.",
+        "Examine how, by controlling interest rates, monetary policy influences inflation and unemployment.",
+        "Describe how monetary (and fiscal) authorities respond to stress in financial markets."
+      ],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Course Orientation and Module 1: Interest Rates",
+          "time_required": "PT5H27M4S"
+        },
+        {
+          "module_name": "Module 2: Monetary Policy",
+          "time_required": "PT4H38M14S"
+        },
+        {
+          "module_name": "Module 3: Economic Impacts of Monetary Policy",
+          "time_required": "PT3H33M10S"
+        },
+        {
+          "module_name": "Module 4: Financial Crises",
+          "time_required": "PT3H20M52S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Central Banks and Monetary Policy\nProvider/University: University of Illinois Urbana-Champaign\nInstructors: Ralf Meisenzahl (Department of Finance)\nDifficulty Level: Intermediate\nTotal Workload/Duration: PT16H59M20S\nTotal Enrollment: 19763 students\nRating: 4.683333333333334 / 5.0 (None reviews)\nPrerequisites: None specified\nSkills Gained: Describe and understand the functioning of the key money markets., Describe the main policy objectives of central banks., Examine how, by controlling interest rates, monetary policy influences inflation and unemployment., Describe how monetary (and fiscal) authorities respond to stress in financial markets.\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, ko, nl, pl, ps, pt, ru, sv, th, tr, uk, ur, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nThe purpose of this course is to provide you with an understanding of central bank policies and how such policies affect financial markets and the economy. The main aim of this course is to provide you with insights about the macroeconomic relationships between interest rates, inflation, and unemployment that allow you to assess central bank actions and appreciate how this action will affect the economy. The ability to extract relevant information from financial market and economic data about th\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Course Orientation and Module 1: Interest Rates (Duration: PT5H27M4S)\n- Module: Module 2: Monetary Policy (Duration: PT4H38M14S)\n- Module: Module 3: Economic Impacts of Monetary Policy (Duration: PT3H33M10S)\n- Module: Module 4: Financial Crises (Duration: PT3H20M52S)",
+    "title": "Central Banks and Monetary Policy"
+  },
+  {
+    "_id": {
+      "$oid": "6a6491c0b821e6cab7b7b914"
+    },
+    "source": "coursera",
+    "url": "https://www.coursera.org/learn/computational-thinking-problem-solving",
+    "crawled_at": "2026-07-25T10:41:42.811864+00:00",
+    "department_raw": "computer science",
+    "raw_meta": {
+      "json_ld": {
+        "@context": "https://schema.org/",
+        "@type": "Course",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Coursera",
+          "url": "https://www.coursera.org"
+        },
+        "financialAidEligible": "Financial Aid available for eligible students.",
+        "educationalCredentialAwarded": {
+          "@type": "EducationalOccupationalCredential",
+          "name": "Coursera Certificate"
+        },
+        "@id": "https://www.coursera.org/learn/computational-thinking-problem-solving",
+        "name": "Computational Thinking for Problem Solving",
+        "description": "Computational thinking is the process of approaching a problem in a systematic manner and creating and expressing a solution such that it can be carried out by a computer.  But you don't need to be a computer scientist to think like a computer scientist!  In fact, we encourage students from any field of study to take this course.  Many quantitative and data-centric problems can be solved using computational thinking and an understanding of computational thinking will give you a foundation for so",
+        "image": [
+          "https://s3.amazonaws.com/coursera-course-photos/84/272c2c215b4b1badd5032dafd2a761/1200-x-1200_Computational-Thinking.png"
+        ],
+        "about": [
+          "Programming Principles",
+          "Data Structures",
+          "Analytical Skills",
+          "Problem Solving",
+          "Computational Thinking",
+          "Analysis",
+          "Debugging",
+          "Object Oriented Programming (OOP)",
+          "Computer Architecture",
+          "Computer Programming",
+          "Program Development",
+          "Pseudocode",
+          "Computer Systems",
+          "Algorithms",
+          "Python Programming",
+          "Computer Hardware"
+        ],
+        "teaches": [],
+        "offers": {
+          "@type": "Offer",
+          "category": "Subscription"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.693221523410203,
+          "bestRating": 5,
+          "ratingCount": 1431
+        },
+        "provider": {
+          "@type": "Organization",
+          "name": "University of Pennsylvania",
+          "url": "https://cetli.upenn.edu/"
+        },
+        "educationalLevel": "Beginner",
+        "totalHistoricalEnrollment": 133461,
+        "inLanguage": "en",
+        "availableLanguage": [
+          "ar",
+          "az",
+          "bn",
+          "de",
+          "el",
+          "es",
+          "fa",
+          "fr",
+          "hi",
+          "hu",
+          "id",
+          "it",
+          "ja",
+          "kk",
+          "ko",
+          "nl",
+          "or",
+          "pl",
+          "ps",
+          "pt",
+          "ru",
+          "sv",
+          "th",
+          "tr",
+          "uk",
+          "ur",
+          "vi",
+          "zh"
+        ],
+        "syllabusSections": [
+          {
+            "@type": "Syllabus",
+            "name": "Pillars of Computational Thinking",
+            "description": "Computational thinking is an approach to solving problems using concepts and ideas from computer science, and expressing solutions to those problems so that they can be run on a computer. As computing becomes more and more prevalent in all aspects of modern society -- not just in software development and engineering, but in business, the humanities, and even everyday life -- understanding how to use computational thinking to solve real-world problems is a key skill in the 21st century. \n\nComputational thinking is built on four pillars: decomposition, pattern recognition, data representation and abstraction, and algorithms. This module introduces you to the four pillars of computational thinking and shows how they can be applied as part of the problem solving process.",
+            "timeRequired": "PT3H45M26S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Expressing and Analyzing Algorithms",
+            "description": "When we use computational thinking to solve a problem, what we’re really doing is developing an algorithm: a step-by-step series of instructions. Whether it’s a small task like scheduling meetings, or a large task like mapping the planet, the ability to develop and describe algorithms is crucial to the problem-solving process based on computational thinking. This module will introduce you to some common algorithms, as well as some general approaches to developing algorithms yourself. These approaches will be useful when you're looking not just for any answer to a problem, but the best answer. After completing this module, you will be able to evaluate an algorithm and analyze how its performance is affected by the size of the input so that you can choose the best algorithm for the problem you’re trying to solve.",
+            "timeRequired": "PT4H8M44S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Fundamental Operations of a Modern Computer",
+            "description": "Computational thinking is a problem-solving process in which the last step is expressing the solution so that it can be executed on a computer. However, before we are able to write a program to implement an algorithm, we must understand what the computer is capable of doing -- in particular, how it executes instructions and how it uses data. This module describes the inner workings of a modern computer and its fundamental operations.  Then it introduces you to a way of expressing algorithms known as pseudocode, which will help you implement your solution using a programming language.",
+            "timeRequired": "PT3H35M54S"
+          },
+          {
+            "@type": "Syllabus",
+            "name": "Applied Computational Thinking Using Python",
+            "description": "Writing a program is the last step of the computational thinking process. It’s the act of expressing an algorithm using a syntax that the computer can understand. This module introduces you to the Python programming language and its core features. Even if you have never written a program before -- or never even considered it -- after completing this module, you will be able to write simple Python programs that allow you to express your algorithms to a computer as part of a problem-solving process based on computational thinking.",
+            "timeRequired": "PT6H41M50S"
+          }
+        ],
+        "coursePrerequisites": [],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "MK"
+            },
+            "datePublished": "2022-08-04T00:00:00.000Z",
+            "reviewBody": "Informative but the last assignment on Week 4 is misleading in that you can only submit the search function but the instructions say that you can test your code and the program will test it as well. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 4
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "AK"
+            },
+            "datePublished": "2022-12-14T00:00:00.000Z",
+            "reviewBody": "I recommend this course to everyone who wants to learn about Computation Thinking in an effortless manner. I am delighted with this course. Thanks to UPenn and Coursera for giving me this opportunity.",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "MM"
+            },
+            "datePublished": "2019-02-15T00:00:00.000Z",
+            "reviewBody": "Thoroughly enjoyed the course. If you are new to computer science or need a refresher of the basic concepts you learned in high school / college, this is the perfect course",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "BS"
+            },
+            "datePublished": "2020-05-06T00:00:00.000Z",
+            "reviewBody": "I really enjoyed many parts of this course, and feel more confident in applying the tenants of computational thinking to problems I encounter from here on out. Thanks!",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "SL"
+            },
+            "datePublished": "2020-10-15T00:00:00.000Z",
+            "reviewBody": "Great overview of computational thinking. I recommend this course for anyone who's starting out in computer programming or any profession that involves problem solving. ",
+            "reviewRating": {
+              "@type": "Rating",
+              "bestRating": "5",
+              "ratingValue": 5
+            }
+          }
+        ],
+        "hasCourseInstance": [
+          {
+            "@type": "CourseInstance",
+            "courseMode": "Online",
+            "courseWorkload": "PT18H11M54S",
+            "instructor": {
+              "@type": "Person",
+              "name": "Susan Davidson",
+              "description": "Computer & Information Science",
+              "image": "https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera-instructor-photos.s3.amazonaws.com/2b/e828617aee45b6960727f0755123ab/SueDATS2018-Crop.jpg"
+            }
+          }
+        ]
+      },
+      "provider": "University of Pennsylvania",
+      "instructors": [
+        "Susan Davidson (Computer & Information Science)"
+      ],
+      "level": "Beginner",
+      "workload": "PT18H11M54S",
+      "enrollment": 133461,
+      "rating": {
+        "ratingValue": 4.693221523410203,
+        "reviewCount": null
+      },
+      "prerequisites": [],
+      "skills": [],
+      "languages": [
+        "ar",
+        "az",
+        "bn",
+        "de",
+        "el",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kk",
+        "ko",
+        "nl",
+        "or",
+        "pl",
+        "ps",
+        "pt",
+        "ru",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "vi",
+        "zh"
+      ],
+      "certificate_type": "Coursera Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Pillars of Computational Thinking",
+          "time_required": "PT3H45M26S"
+        },
+        {
+          "module_name": "Expressing and Analyzing Algorithms",
+          "time_required": "PT4H8M44S"
+        },
+        {
+          "module_name": "Fundamental Operations of a Modern Computer",
+          "time_required": "PT3H35M54S"
+        },
+        {
+          "module_name": "Applied Computational Thinking Using Python",
+          "time_required": "PT6H41M50S"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Computational Thinking for Problem Solving\nProvider/University: University of Pennsylvania\nInstructors: Susan Davidson (Computer & Information Science)\nDifficulty Level: Beginner\nTotal Workload/Duration: PT18H11M54S\nTotal Enrollment: 133461 students\nRating: 4.693221523410203 / 5.0 (None reviews)\nPrerequisites: None specified\nSkills Gained: N/A\nLanguages & Subtitles: ar, az, bn, de, el, es, fa, fr, hi, hu, id, it, ja, kk, ko, nl, or, pl, ps, pt, ru, sv, th, tr, uk, ur, vi, zh\nCertificate & Aid: Coursera Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nComputational thinking is the process of approaching a problem in a systematic manner and creating and expressing a solution such that it can be carried out by a computer.  But you don't need to be a computer scientist to think like a computer scientist!  In fact, we encourage students from any field of study to take this course.  Many quantitative and data-centric problems can be solved using computational thinking and an understanding of computational thinking will give you a foundation for so\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Pillars of Computational Thinking (Duration: PT3H45M26S)\n- Module: Expressing and Analyzing Algorithms (Duration: PT4H8M44S)\n- Module: Fundamental Operations of a Modern Computer (Duration: PT3H35M54S)\n- Module: Applied Computational Thinking Using Python (Duration: PT6H41M50S)",
+    "title": "Computational Thinking for Problem Solving"
+  }
+]

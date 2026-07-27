@@ -1,0 +1,156 @@
+[
+  {
+    "_id": {
+      "$oid": "6a65701444bd991464cbf117"
+    },
+    "source": "edx",
+    "url": "https://www.edx.org/learn/artificial-intelligence/ibm-agentic-ai-developing-ai-agents",
+    "crawled_at": "2026-07-26T02:35:53.616030+00:00",
+    "department_raw": "mathematics",
+    "raw_meta": {
+      "provider": "IBM",
+      "instructors": [
+        "Skills Network (IBM)"
+      ],
+      "level": "Intermediate",
+      "workload": "Self-paced",
+      "enrollment": 2646,
+      "rating": null,
+      "prerequisites": "Python programming skills, Basic understanding of LangChain, Familiarity with core AI concepts",
+      "skills": [
+        "Develop AI agents that can reason and perform tasks independently",
+        "Implement tool calling and chaining to create structured AI workflows",
+        "Utilize built-in LangChain agents to analyze data, generate visualizations, and execute database queries",
+        "Apply best practices in prompt engineering and tool calling to enhance AI agent performance",
+        "Design multi-step agent workflows using LangChain Expression Language",
+        "Build end-to-end agent applications that integrate external tools and real data sources"
+      ],
+      "languages": [
+        "en"
+      ],
+      "certificate_type": "edX Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Develop AI agents that can reason and perform tasks independently",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Implement tool calling and chaining to create structured AI workflows",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Utilize built-in LangChain agents to analyze data, generate visualizations, and execute database queries",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Apply best practices in prompt engineering and tool calling to enhance AI agent performance",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Design multi-step agent workflows using LangChain Expression Language",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Build end-to-end agent applications that integrate external tools and real data sources",
+          "time_required": "Flexible"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Agentic AI: Developing AI Agents\nProvider/University: IBM\nInstructors: Skills Network (IBM)\nDifficulty Level: Intermediate\nTotal Workload/Duration: Self-paced\nTotal Enrollment: 2646 students\nRating: N/A\nPrerequisites: Python programming skills, Basic understanding of LangChain, Familiarity with core AI concepts\nSkills Gained: Develop AI agents that can reason and perform tasks independently, Implement tool calling and chaining to create structured AI workflows, Utilize built-in LangChain agents to analyze data, generate visualizations, and execute database queries, Apply best practices in prompt engineering and tool calling to enhance AI agent performance, Design multi-step agent workflows using LangChain Expression Language, Build end-to-end agent applications that integrate external tools and real data sources\nLanguages & Subtitles: en\nCertificate & Aid: edX Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nBuild intelligent AI agents using LangChain by learning tool calling, chaining, LCEL workflows, and built-in agents to create actionable, reasoning-driven applications for real-world automation.\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Develop AI agents that can reason and perform tasks independently (Duration: Flexible)\n- Module: Implement tool calling and chaining to create structured AI workflows (Duration: Flexible)\n- Module: Utilize built-in LangChain agents to analyze data, generate visualizations, and execute database queries (Duration: Flexible)\n- Module: Apply best practices in prompt engineering and tool calling to enhance AI agent performance (Duration: Flexible)\n- Module: Design multi-step agent workflows using LangChain Expression Language (Duration: Flexible)\n- Module: Build end-to-end agent applications that integrate external tools and real data sources (Duration: Flexible)",
+    "title": "Agentic AI: Developing AI Agents"
+  },
+  {
+    "_id": {
+      "$oid": "6a65701444bd991464cbf116"
+    },
+    "source": "edx",
+    "url": "https://www.edx.org/learn/data-analysis-statistics/stanford-university-statistical-learning-with-python",
+    "crawled_at": "2026-07-26T02:35:53.446438+00:00",
+    "department_raw": "mathematics",
+    "raw_meta": {
+      "provider": "Stanford University",
+      "instructors": [
+        "Trevor Hastie (John A. Overdeck Professor, Professor of Statistics and of Biomedical Data Sciences)",
+        "Robert Tibshirani (Professor of Biomedical Data Science and Statistics)",
+        "Jonathan Taylor (Professor of Statistics)"
+      ],
+      "level": "Beginner",
+      "workload": "Self-paced",
+      "enrollment": 37513,
+      "rating": null,
+      "prerequisites": "None specified",
+      "skills": [
+        "Overview of statistical learning",
+        "Linear regression",
+        "Classificaiton",
+        "Resampling methods",
+        "Linear model selection and regularization",
+        "Moving beyond linearity",
+        "Tree-based methods",
+        "Support vector machines",
+        "Deep learning",
+        "Survival modeling",
+        "Unsupervised learning",
+        "Multiple testing"
+      ],
+      "languages": [
+        "en"
+      ],
+      "certificate_type": "edX Certificate",
+      "financial_aid": true,
+      "syllabus_sections": [
+        {
+          "module_name": "Overview of statistical learning",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Linear regression",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Classificaiton",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Resampling methods",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Linear model selection and regularization",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Moving beyond linearity",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Tree-based methods",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Support vector machines",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Deep learning",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Survival modeling",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Unsupervised learning",
+          "time_required": "Flexible"
+        },
+        {
+          "module_name": "Multiple testing",
+          "time_required": "Flexible"
+        }
+      ]
+    },
+    "syllabus_raw": "Course Title: Statistical Learning with Python\nProvider/University: Stanford University\nInstructors: Trevor Hastie (John A. Overdeck Professor, Professor of Statistics and of Biomedical Data Sciences), Robert Tibshirani (Professor of Biomedical Data Science and Statistics), Jonathan Taylor (Professor of Statistics)\nDifficulty Level: Beginner\nTotal Workload/Duration: Self-paced\nTotal Enrollment: 37513 students\nRating: N/A\nPrerequisites: None specified\nSkills Gained: Overview of statistical learning, Linear regression, Classificaiton, Resampling methods, Linear model selection and regularization, Moving beyond linearity, Tree-based methods, Support vector machines, Deep learning, Survival modeling, Unsupervised learning, Multiple testing\nLanguages & Subtitles: en\nCertificate & Aid: edX Certificate (Financial Aid: True)\n\n--- COURSE DESCRIPTION ---\nLearn some of the main tools used in statistical modeling and data science. We cover both traditional as well as exciting new methods, and how to use them in Python.\n\n--- DETAILED SYLLABUS & MODULES ---\n- Module: Overview of statistical learning (Duration: Flexible)\n- Module: Linear regression (Duration: Flexible)\n- Module: Classificaiton (Duration: Flexible)\n- Module: Resampling methods (Duration: Flexible)\n- Module: Linear model selection and regularization (Duration: Flexible)\n- Module: Moving beyond linearity (Duration: Flexible)\n- Module: Tree-based methods (Duration: Flexible)\n- Module: Support vector machines (Duration: Flexible)\n- Module: Deep learning (Duration: Flexible)\n- Module: Survival modeling (Duration: Flexible)\n- Module: Unsupervised learning (Duration: Flexible)\n- Module: Multiple testing (Duration: Flexible)",
+    "title": "Statistical Learning with Python"
+  }
+]
