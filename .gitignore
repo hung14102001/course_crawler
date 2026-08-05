@@ -26,6 +26,13 @@ wheels/
 *.duckdb.wal
 *.sqlite
 *.db
+data/raw/
+
+# AI assistant folders
+.claude/
+.cursor/
+.windsurf/
+.aider*
 
 # Environments
 .env
