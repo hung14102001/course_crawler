@@ -20,8 +20,7 @@ class Database:
             "mit": "mit_ocw",
             "coursera": "coursera",
             "stanford": "stanford",
-            "edx": "edx",
-            "udemy": "udemy"
+            "harvard": "harvard"
         }
 
         for src, coll_name in source_collections.items():
@@ -43,8 +42,7 @@ class Database:
             "mit": "mit_ocw",
             "coursera": "coursera",
             "stanford": "stanford",
-            "edx": "edx",
-            "udemy": "udemy"
+            "harvard": "harvard"
         }
 
         # 1. Bulk write to syllabus.raw_courses

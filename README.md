@@ -1,7 +1,7 @@
 # Course Crawler & Data Integration Platform
 > **Hệ thống Tích hợp & Đánh giá Độ tương đồng Khóa học Đa nguồn**
 
-Hệ thống tích hợp dữ liệu khóa học quy mô lớn từ nhiều nguồn đa dạng (MIT OCW, Coursera, edX, Stanford, Udemy...) áp dụng mô hình kiến trúc **LAV (Local As View)**, chuẩn hóa cơ sở dữ liệu trên **DuckDB & MongoDB**, xử lý ngôn ngữ tự nhiên (NLP) và đánh giá độ tương đồng đa tầng (**Multi-Level Similarity Engine**).
+Hệ thống tích hợp dữ liệu khóa học từ 1 công ty edtech (Coursera) và 3 trường đại học (MIT, Stanford, Harvard) áp dụng mô hình kiến trúc **LAV (Local As View)** kết hợp **Medallion Architecture (Bronze/Silver/Gold)**, lưu trữ toàn bộ trên **MongoDB** (mỗi layer là 1 collection, dễ đổi backend riêng cho từng layer sau này), xử lý ngôn ngữ tự nhiên (NLP) và đánh giá độ tương đồng đa tầng (**Multi-Level Similarity Engine**).
 
 ---
 
@@ -12,12 +12,12 @@ Hệ thống được thiết kế theo 4 tầng xử lý dữ liệu chuẩn h�
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │ Tầng 1: Raw Data Sources (MongoDB Collections)                   │
-│         mit_ocw | coursera | edx | stanford | udemy             │
+│         mit_ocw | coursera | stanford | harvard                 │
 └─────────────────────────────────────────────────────────────────┘
                                 │
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ Tầng 2: LAV Integration Layer (DuckDB Materialization)          │
+│ Tầng 2: LAV Integration Layer (Silver: MongoDB `integrated_data`)│
 │         Mediated Schema: Course(id, title, desc, topics, ...)     │
 └─────────────────────────────────────────────────────────────────┘
                                 │
@@ -106,15 +106,14 @@ flowchart TB
 * Lưu trữ dữ liệu thô thu thập từ nhiều nền tảng giáo dục khác nhau vào các collections riêng biệt trong **MongoDB**:
   - `mit_ocw`
   - `coursera`
-  - `edx`
   - `stanford`
-  - `udemy`
+  - `harvard`
 
 ### 2. Tầng 2: LAV Integration Layer (Tích hợp dữ liệu theo Local As View)
 * **Mediated Schema**: Thiết lập cấu trúc dữ liệu chuẩn hóa chung cho đối tượng khóa học:
   `Course(id, title, desc, topics, outcomes, prereqs, provider, url, source, duration, rating, enrollment, certificate_type, financial_aid)`
 * **Source Views Mapping**: Thiết lập quy tắc ánh xạ Logic/Datalog giữa từng cấu trúc collection thô về Mediated Schema.
-* **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào hệ quản trị CSDL quan hệ hiệu năng cao **DuckDB** (`data/course_catalog.duckdb`).
+* **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào collection **Silver** `integrated_data` trong MongoDB. Tầng lưu trữ được trừu tượng qua `storage.py` (`LayerStorage`), nên đổi backend cho Gold layer (ví dụ sang DuckDB) sau này chỉ cần thêm 1 class, không sửa code gọi.
 
 ### 3. Tầng 3: Text Preprocessing & Tokenization (Tiền xử lý Văn bản)
 * **Làm sạch văn bản**: Loạt bỏ các thẻ HTML, ký tự đặc biệt, chuẩn hóa chữ thường (lowercasing), và lọc danh sách từ dừng (stopwords) tiếng Anh.
@@ -130,7 +129,7 @@ flowchart TB
 4. **Outcomes Similarity ($w_4 = 0.15$)**: So sánh chuẩn đầu ra của khóa học qua thuật toán **Soft TF-IDF / Jaccard**.
 5. **Prerequisites Similarity ($w_5 = 0.10$)**: So sánh môn học điều kiện/tiên quyết bằng **Exact Token Match & Overlap**.
 
-Kết quả so khớp được sắp xếp và lưu trữ tự động vào file báo cáo `data/raw/similarity_report.json` và collection `course_similarity` trong **MongoDB**.
+Kết quả so khớp được sắp xếp và lưu trữ tự động vào collection **Gold** `evaluation_data` trong MongoDB, kèm bản snapshot JSON tại `data/raw/similarity_report.json` để xem nhanh.
 
 ---
 
@@ -140,13 +139,12 @@ Kết quả so khớp được sắp xếp và lưu trữ tự động vào file
 .
 ├── config.py                 # Cấu hình kết nối MongoDB và thông số hệ thống
 ├── database.py               # Module kết nối MongoDB (PyMongo)
-├── lav_duckdb_integration.py # Tầng 2: Ánh xạ LAV & Materialized vào DuckDB
+├── silver_integration.py     # Tầng 2: Ánh xạ LAV, Bronze -> Silver (integrated_data)
+├── storage.py                 # Trừu tượng lưu trữ theo layer (Bronze/Silver/Gold), hiện chỉ có MongoDB
 ├── text_preprocessor.py      # Tầng 3: NLP làm sạch, loại stopwords, tokenization
 ├── multilevel_similarity.py  # Tầng 4: Động cơ tính độ tương đồng 5 tiêu chí
-├── run_pipeline.py           # Pipeline chính điều phối toàn bộ 4 tầng
-├── main.py                   # Script chạy crawler / demo dữ liệu
-├── export_samples.py         # Export dữ liệu mẫu phục vụ kiểm thử
-├── debai.txt                 # Yêu cầu kỹ thuật & đề tài chi tiết
+├── main.py                   # Entrypoint duy nhất: Bronze (crawl) -> Silver -> Gold
+├── evaluation.py              # Tuning trọng số & ngưỡng: sample-pool / ablate / calibrate
 ├── docker-compose.yml        # Docker config khởi chạy MongoDB container
 └── requirements.txt          # Danh sách thư viện Python phụ thuộc
 ```
@@ -167,16 +165,42 @@ Khởi chạy dịch vụ MongoDB bằng Docker Compose:
 docker-compose up -d
 ```
 
-### 3. Chạy Pipeline Tích hợp & So khớp Khóa học
-Để thực thi toàn bộ quy trình từ Tầng 1 đến Tầng 4:
+### 3. Chạy toàn bộ pipeline (Bronze -> Silver -> Gold)
 ```bash
-python run_pipeline.py
+python main.py                              # crawl + tích hợp + so khớp, mặc định mit/coursera/stanford/harvard
+python main.py --sources mit stanford        # chỉ crawl 2 nguồn này
+python main.py --skip-crawl                  # bỏ qua crawl, dùng lại raw_courses đã có
+python main.py --crawl-only                  # chỉ crawl (Bronze), không chạy Silver/Gold
+python main.py --score-threshold 0.1 --max-pairs 1000
 ```
 
 ---
 
 ## 📊 Output Dự án
-Sau khi chạy thành công `run_pipeline.py`:
-- Dữ liệu chuẩn hóa LAV được lưu trữ trong CSDL **DuckDB**: `data/course_catalog.duckdb`.
-- File báo cáo kết quả so sánh dạng JSON được xuất ra tại: `data/raw/similarity_report.json`.
-- Kết quả cặp khóa học tương đồng cao được lưu trữ vào MongoDB collection `course_similarity`.
+Sau khi chạy `main.py` (không có `--crawl-only`):
+- Dữ liệu thô (Bronze) nằm trong MongoDB collection `raw_courses`.
+- Dữ liệu chuẩn hóa LAV (Silver) được lưu trong MongoDB collection `integrated_data`.
+- Kết quả đối sánh (Gold) được lưu trong MongoDB collection `evaluation_data`, kèm snapshot JSON tại `data/raw/similarity_report.json`.
+
+---
+
+## 🎯 Tuning trọng số & Ngưỡng đối sánh (evaluation.py)
+
+`main.py` mặc định dùng trọng số cố định và ngưỡng `0.15` — con số này không có cơ sở, chỉ để chạy thử. Để tune có căn cứ (thay vì đoán), dùng `evaluation.py`:
+
+```bash
+# 1. Lấy mẫu cặp course trải đều toàn dải điểm (không chỉ top) để gán nhãn tay
+python evaluation.py --sample-pool --n 200
+# -> mở data/gold_labels.csv, điền cột `label`: 1 = 2 course thực sự trùng nội dung, 0 = không.
+#    Chạy lại --sample-pool không mất nhãn đã điền (chỉ bổ sung dòng mới).
+
+# 2. Sau khi có nhãn, so sánh nhiều bộ trọng số (mặc định, bỏ từng feature, uniform...)
+python evaluation.py --ablate
+# -> xếp hạng theo Average Precision. Nếu "drop_w_X" > "default": feature X đang gây nhiễu, nên bỏ hoặc giảm trọng số.
+
+# 3. Ngưỡng "trùng hay không" tính từ phân bố null (cặp khác nguồn ngẫu nhiên, coi như chắc chắn không trùng)
+python evaluation.py --calibrate --alpha 0.001
+# -> ngưỡng = phân vị (1-alpha) của phân bố đó. Có cơ sở thống kê, không phải số tự chọn.
+```
+
+Cách đọc kết quả `--calibrate`: nếu alpha=0.001 cho threshold=0.18, nghĩa là chỉ 0.1% cặp course khác nguồn ngẫu nhiên (gần như chắc chắn không trùng) đạt điểm ≥0.18 — vượt ngưỡng này mới đáng tin là trùng thật.

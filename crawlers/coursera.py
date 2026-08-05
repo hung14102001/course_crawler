@@ -1,6 +1,7 @@
 import requests
 import json
 import re
+import html
 from bs4 import BeautifulSoup
 from crawlers.base import BaseCrawler
 from config import HTTP_HEADERS
@@ -8,6 +9,9 @@ import urllib.parse
 import time
 
 _COURSE_HREF = re.compile(r"^/(learn|specializations|professional-certificates)/[^/?#]+$")
+# Coursera's search results are embedded as escaped JSON inside the page (React props),
+# not as real <a href> tags - e.g. `&quot;href&quot;:&quot;/learn/foo&quot;`.
+_JSONLD_HREF = re.compile(r'&quot;href&quot;:&quot;(/[^&]+?)&quot;')
 
 class CourseraCrawler(BaseCrawler):
     def __init__(self, db_instance):
@@ -16,27 +20,46 @@ class CourseraCrawler(BaseCrawler):
         self.session = requests.Session()
         self.session.headers.update(HTTP_HEADERS)
 
-    def search_course_urls(self, query: str, limit: int = 20, max_pages: int = 3) -> list:
-        urls = []
-        for page in range(1, max_pages + 1):
-            try:
-                resp = self.session.get(f"{self.base_url}/search", params={"query": query, "page": page}, timeout=15)
-                resp.encoding = "utf-8"
-                if resp.status_code != 200:
-                    continue
-                soup = BeautifulSoup(resp.text, "html.parser")
-                for a in soup.select("a[href]"):
-                    href = a["href"].split("?")[0]
-                    if _COURSE_HREF.match(href):
-                        full_url = self.base_url + href
-                        if full_url not in urls:
-                            urls.append(full_url)
-                if len(urls) >= limit:
-                    break
-                time.sleep(0.3)
-            except Exception as e:
-                self.logger.warning(f"Coursera search query '{query}' page {page} error: {e}")
-        return urls[:limit]
+    def search_course_urls(self, query: str, limit: int = 20, max_pages: int = 10, retries: int = 4) -> list:
+        # coursera.org/search serves query-specific results inconsistently - same request,
+        # sometimes a generic nav-only page with no course links at all. Retrying the whole
+        # query a few times is the only reliable way to get real results.
+        for attempt in range(1, retries + 1):
+            urls = []
+            for page in range(1, max_pages + 1):
+                try:
+                    resp = self.session.get(f"{self.base_url}/search", params={"query": query, "page": page}, timeout=15)
+                    resp.encoding = "utf-8"
+                    if resp.status_code != 200:
+                        continue
+
+                    # Primary: real <a href> tags (present on some responses/pages).
+                    soup = BeautifulSoup(resp.text, "html.parser")
+                    for a in soup.select("a[href]"):
+                        href = a["href"].split("?")[0]
+                        if _COURSE_HREF.match(href):
+                            full_url = self.base_url + href
+                            if full_url not in urls:
+                                urls.append(full_url)
+
+                    # Fallback: search results embedded as escaped JSON (React props), no <a> tag.
+                    for raw_href in _JSONLD_HREF.findall(resp.text):
+                        href = html.unescape(raw_href).split("?")[0]
+                        if _COURSE_HREF.match(href):
+                            full_url = self.base_url + href
+                            if full_url not in urls:
+                                urls.append(full_url)
+
+                    if len(urls) >= limit:
+                        break
+                    time.sleep(0.3)
+                except Exception as e:
+                    self.logger.warning(f"Coursera search query '{query}' page {page} error: {e}")
+            if urls:
+                return urls[:limit]
+            self.logger.warning(f"Coursera search '{query}' attempt {attempt}/{retries} returned no course links, retrying...")
+            time.sleep(2.0)
+        return []
 
     def parse_course_page(self, course_url: str) -> dict:
         result = {
@@ -210,25 +233,5 @@ class CourseraCrawler(BaseCrawler):
                 url=url,
                 raw_meta=parsed["raw_meta"]
             ))
-
-        # Fallback if no search URLs found
-        if not courses:
-            fallback_urls = [
-                "https://www.coursera.org/learn/algorithms-part1",
-                "https://www.coursera.org/specializations/python",
-                "https://www.coursera.org/professional-certificates/google-it-automation",
-                "https://www.coursera.org/specializations/deep-learning",
-                "https://www.coursera.org/specializations/mathematics-machine-learning"
-            ]
-            for f_url in fallback_urls[:limit]:
-                parsed = self.parse_course_page(f_url)
-                title = parsed["title"] or f_url.strip("/").split("/")[-1].replace("-", " ").title()
-                courses.append(self.build_raw_document(
-                    title=title,
-                    syllabus_raw=parsed["syllabus_raw"],
-                    department_raw=query_or_dept,
-                    url=f_url,
-                    raw_meta=parsed["raw_meta"]
-                ))
 
         return courses
