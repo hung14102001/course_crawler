@@ -1,14 +1,17 @@
 import os
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = os.getenv("MONGO_DB", "syllabus")
 
-# Medallion layers. All three live in MongoDB today; GOLD_BACKEND is the one
-# knob to flip if the Gold layer later moves to DuckDB or another store.
-RAW_COLLECTION = "raw_courses"          # Bronze
-BRONZE_COLLECTION = RAW_COLLECTION
-SILVER_COLLECTION = "integrated_data"   # Silver
-GOLD_COLLECTION = "evaluation_data"     # Gold
+# One MongoDB, one database per medallion layer. Within each layer database,
+# one collection per data source (coursera, mit, stanford, harvard).
+# GOLD_BACKEND is the one knob to flip if Gold later moves to DuckDB/etc.
+BRONZE_DB = os.getenv("MONGO_BRONZE_DB", "bronze")
+SILVER_DB = os.getenv("MONGO_SILVER_DB", "silver")
+GOLD_DB = os.getenv("MONGO_GOLD_DB", "gold")
+
+SOURCES = ["coursera", "mit", "stanford", "harvard"]  # Bronze collection names, raw schema differs per source
+SILVER_COLLECTION = "integrated_data"  # LAV mediated schema, one unified collection ('source' is just a field)
+GOLD_COLLECTION = "similarity_pairs"   # cross-source pairs, doesn't split by source
 GOLD_BACKEND = os.getenv("GOLD_BACKEND", "mongo")
 
 HTTP_HEADERS = {

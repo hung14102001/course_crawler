@@ -1,39 +1,53 @@
 import logging
 from pymongo import MongoClient, ASCENDING, UpdateOne
-from config import MONGO_URI, DB_NAME, RAW_COLLECTION
+from config import MONGO_URI, BRONZE_DB, SOURCES
 
 logger = logging.getLogger(__name__)
 
+_client = None
+
+
+def get_client(uri: str = MONGO_URI) -> MongoClient:
+    """One MongoClient (connection pool) shared by every layer database."""
+    global _client
+    if _client is None:
+        _client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    return _client
+
+
 class Database:
-    def __init__(self, uri=MONGO_URI, db_name=DB_NAME):
-        self.client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    """Bronze-layer raw storage: one collection per source in the bronze database."""
+
+    def __init__(self, uri: str = MONGO_URI, db_name: str = BRONZE_DB):
+        self.client = get_client(uri)
         self.db = self.client[db_name]
         self._setup_indexes()
 
     def _setup_indexes(self):
-        # Bronze layer: compound unique index on (source, url) for raw_courses
-        self.db[RAW_COLLECTION].create_index([("source", ASCENDING), ("url", ASCENDING)], unique=True)
-        logger.info(f"MongoDB indexes initialized on database '{DB_NAME}'.")
+        for source in SOURCES:
+            self.db[source].create_index([("url", ASCENDING)], unique=True)
+        logger.info(f"MongoDB indexes initialized on database '{self.db.name}' for sources {SOURCES}.")
 
-    def get_collection(self, collection_name: str = RAW_COLLECTION):
-        return self.db[collection_name]
+    def get_collection(self, source: str):
+        return self.db[source]
 
-    def upsert_raw(self, docs: list, collection_name: str = RAW_COLLECTION):
+    def upsert_raw(self, docs: list) -> int:
         if not docs:
             return 0
 
-        ops = []
+        by_source = {}
         for doc in docs:
-            source = doc.get("source")
-            url = doc.get("url")
-            if source and url:
-                ops.append(UpdateOne({"source": source, "url": url}, {"$set": doc}, upsert=True))
+            if doc.get("source") and doc.get("url"):
+                by_source.setdefault(doc["source"], []).append(doc)
 
-        if ops:
-            self.db[collection_name].bulk_write(ops, ordered=False)
+        total = 0
+        for source, group in by_source.items():
+            ops = [UpdateOne({"url": d["url"]}, {"$set": d}, upsert=True) for d in group]
+            self.db[source].bulk_write(ops, ordered=False)
+            total += len(ops)
 
-        logger.info(f"Upserted {len(ops)} raw course documents into '{DB_NAME}.{collection_name}'.")
-        return len(ops)
+        logger.info(f"Upserted {total} raw course documents into '{self.db.name}' ({list(by_source)}).")
+        return total
 
-    def count_documents(self, collection_name: str = RAW_COLLECTION):
-        return self.get_collection(collection_name).count_documents({})
+    def count_documents(self, source: str) -> int:
+        return self.get_collection(source).count_documents({})

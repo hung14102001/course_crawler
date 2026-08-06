@@ -1,8 +1,8 @@
 import json
 import logging
 
-from database import Database
-from config import DB_NAME, RAW_COLLECTION, SILVER_COLLECTION
+from database import get_client
+from config import BRONZE_DB, SILVER_DB, SOURCES, SILVER_COLLECTION
 from storage import get_storage
 
 logger = logging.getLogger(__name__)
@@ -33,11 +33,13 @@ Harvard_View(id, T, D, Top, Out, Pre, Syl, Sec, 'Harvard University', L, W, null
 
 
 class SilverLayerBuilder:
-    """Bronze (raw_courses) -> Silver (integrated_data): LAV mediated-schema mapping."""
+    """Bronze db (per-source collections) -> Silver db (one unified mediated-schema collection)."""
 
-    def __init__(self, db=None):
-        self.db = db if db is not None else Database(db_name=DB_NAME).db
-        self.storage = get_storage(self.db, SILVER_COLLECTION)
+    def __init__(self, client=None):
+        self.client = client or get_client()
+        self.bronze_db = self.client[BRONZE_DB]
+        self.silver_db = self.client[SILVER_DB]
+        self.storage = get_storage(self.silver_db, SILVER_COLLECTION)
 
     def extract_topics_string(self, raw_meta: dict) -> str:
         syl_sections = raw_meta.get("syllabus_sections", [])
@@ -67,33 +69,30 @@ class SilverLayerBuilder:
         return str(prereqs or "None specified")
 
     def transform_and_materialize(self) -> int:
-        logger.info("Reading raw course documents from MongoDB (Bronze)...")
-        db = Database(db_name=DB_NAME)
+        logger.info(f"Reading raw course documents from Bronze database '{self.bronze_db.name}'...")
 
-        sources = ["coursera", "mit", "stanford", "harvard"]
-        all_docs = []
-
-        raw_coll = db.get_collection(RAW_COLLECTION)
-        docs_raw = list(raw_coll.find({}))
-        if docs_raw:
-            all_docs.extend(docs_raw)
-        else:
-            for src in sources:
-                coll = db.get_collection(src)
-                all_docs.extend(list(coll.find({})))
-
-        logger.info(f"Retrieved total {len(all_docs)} raw documents from MongoDB.")
-
-        silver_records = []
         seen_urls = set()
+        all_records = []
 
-        for idx, doc in enumerate(all_docs):
+        for source in SOURCES:
+            docs_raw = list(self.bronze_db[source].find({}))
+            records = self._build_silver_records(source, docs_raw, seen_urls)
+            all_records.extend(records)
+            logger.info(f"[Silver] '{source}': {len(records)} courses mapped to mediated schema.")
+
+        self.storage.replace_all(all_records)
+        logger.info(f"Materialized {len(all_records)} unified courses into Silver layer ('{SILVER_COLLECTION}').")
+        return len(all_records)
+
+    def _build_silver_records(self, source: str, docs_raw: list, seen_urls: set) -> list:
+        silver_records = []
+
+        for idx, doc in enumerate(docs_raw):
             url = doc.get("url", "")
             if not url or url in seen_urls:
                 continue
             seen_urls.add(url)
 
-            source = str(doc.get("source", "unknown")).lower()
             title = doc.get("title", "")
             if not title:
                 continue
@@ -157,9 +156,7 @@ class SilverLayerBuilder:
                 "department_raw": str(doc.get("department_raw", "")),
             })
 
-        self.storage.replace_all(silver_records)
-        logger.info(f"Materialized {len(silver_records)} unified courses into Silver layer ('{SILVER_COLLECTION}').")
-        return len(silver_records)
+        return silver_records
 
     def fetch_all_mediated_courses(self) -> list:
         return self.storage.fetch_all()

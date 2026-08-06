@@ -6,7 +6,7 @@ import logging
 import time
 from collections import Counter
 
-from config import DEFAULT_QUERIES, STANFORD_DEPARTMENTS, HARVARD_SUBJECTS, RAW_COLLECTION, DB_NAME, GOLD_COLLECTION, GOLD_BACKEND
+from config import DEFAULT_QUERIES, STANFORD_DEPARTMENTS, HARVARD_SUBJECTS, SOURCES, BRONZE_DB, GOLD_DB, GOLD_COLLECTION, GOLD_BACKEND
 from database import Database
 from crawlers.mit_ocw import MITOCWCrawler
 from crawlers.coursera import CourseraCrawler
@@ -22,8 +22,8 @@ logger = logging.getLogger("main")
 
 
 def run_crawl(sources: list, limit: int) -> Database:
-    logger.info(f"Initializing MongoDB connection (DB: '{DB_NAME}', Collection: '{RAW_COLLECTION}')...")
-    db = Database(db_name=DB_NAME)
+    logger.info(f"Initializing MongoDB connection (Bronze DB: '{BRONZE_DB}')...")
+    db = Database(db_name=BRONZE_DB)
 
     crawler_map = {
         "mit": (MITOCWCrawler(db_instance=db), DEFAULT_QUERIES),
@@ -49,11 +49,12 @@ def run_crawl(sources: list, limit: int) -> Database:
     elapsed = round(time.time() - start_time, 2)
     logger.info(f"\n================ Crawl Execution Completed in {elapsed}s ================")
 
-    raw_coll = db.get_collection(RAW_COLLECTION)
-    total_raw = raw_coll.count_documents({})
-    logger.info(f"\n📊 Total documents in '{RAW_COLLECTION}': {total_raw}")
-    for s in raw_coll.distinct("source"):
-        logger.info(f" -> Source '{s}': {raw_coll.count_documents({'source': s})} raw courses")
+    total_raw = 0
+    for source in SOURCES:
+        n = db.count_documents(source)
+        total_raw += n
+        logger.info(f" -> Source '{source}': {n} raw courses")
+    logger.info(f"\n📊 Total documents in Bronze DB '{BRONZE_DB}': {total_raw}")
 
     return db
 
@@ -94,12 +95,12 @@ def save_and_export_results(gold_storage, pairwise_results: list, courses: list)
 def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int) -> list:
     logger.info("================ SILVER + GOLD ================")
 
-    silver = SilverLayerBuilder(db=db.db)
+    silver = SilverLayerBuilder(client=db.client)
     preprocessor = TextPreprocessor()
     similarity_engine = MultiLevelSimilarityEngine()
-    gold_storage = get_storage(db.db, GOLD_COLLECTION, backend=GOLD_BACKEND)
+    gold_storage = get_storage(db.client[GOLD_DB], GOLD_COLLECTION, backend=GOLD_BACKEND)
 
-    logger.info("[Silver] Running LAV Data Integration into 'integrated_data'...")
+    logger.info("[Silver] Running LAV Data Integration into per-source Silver collections...")
     mat_count = silver.transform_and_materialize()
     logger.info(f"[Silver] Materialized {mat_count} courses.")
 
@@ -159,8 +160,8 @@ def main():
     if not args.skip_crawl:
         db = run_crawl(args.sources, args.limit)
     else:
-        logger.info("Skipping Bronze extraction (--skip-crawl); reusing existing raw_courses.")
-        db = Database(db_name=DB_NAME)
+        logger.info(f"Skipping Bronze extraction (--skip-crawl); reusing existing Bronze DB '{BRONZE_DB}'.")
+        db = Database(db_name=BRONZE_DB)
 
     if args.crawl_only:
         return

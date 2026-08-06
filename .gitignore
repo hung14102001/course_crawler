@@ -44,3 +44,4 @@ ENV/
 .vscode/
 .idea/
 .DS_Store
+mongo_backup_*/
