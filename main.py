@@ -1,10 +1,8 @@
 import argparse
 import json
-import math
 import os
 import logging
 import time
-from collections import Counter
 
 from config import DEFAULT_QUERIES, STANFORD_DEPARTMENTS, HARVARD_SUBJECTS, SOURCES, BRONZE_DB, GOLD_DB, GOLD_COLLECTION, GOLD_BACKEND
 from database import Database
@@ -13,7 +11,7 @@ from crawlers.coursera import CourseraCrawler
 from crawlers.stanford import StanfordCrawler
 from crawlers.harvard import HarvardCrawler
 from silver_integration import SilverLayerBuilder
-from text_preprocessor import TextPreprocessor
+from text_preprocessor import TextPreprocessor, build_corpus_idfs
 from multilevel_similarity import MultiLevelSimilarityEngine
 from storage import get_storage
 
@@ -57,20 +55,6 @@ def run_crawl(sources: list, limit: int) -> Database:
     logger.info(f"\n📊 Total documents in Bronze DB '{BRONZE_DB}': {total_raw}")
 
     return db
-
-
-def build_corpus_idfs(preprocessor: TextPreprocessor, courses: list) -> dict:
-    total_docs = len(courses)
-    if total_docs == 0:
-        return {}
-
-    df = Counter()
-    for c in courses:
-        desc_text = f"{c.get('title', '')} {c.get('description', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
-        for tok in set(preprocessor.tokenize(desc_text)):
-            df[tok] += 1
-
-    return {word: math.log((1.0 + total_docs) / (1.0 + freq)) + 1.0 for word, freq in df.items()}
 
 
 def save_and_export_results(gold_storage, pairwise_results: list, courses: list):

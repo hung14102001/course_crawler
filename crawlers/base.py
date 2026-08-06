@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 import logging
 import time
 
+from text_preprocessor import TextPreprocessor
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 class BaseCrawler(ABC):
@@ -10,6 +12,7 @@ class BaseCrawler(ABC):
         self.source_name = source_name
         self.db = db_instance
         self.logger = logging.getLogger(self.__class__.__name__)
+        self._preprocessor = TextPreprocessor()
 
     @abstractmethod
     def crawl(self, query_or_dept: str, limit: int = 50) -> list:
@@ -19,8 +22,8 @@ class BaseCrawler(ABC):
     def build_raw_document(self, title: str, syllabus_raw: str, department_raw: str, url: str, raw_meta: dict = None) -> dict:
         return {
             "source": self.source_name,
-            "title": title.strip() if title else "",
-            "syllabus_raw": syllabus_raw.strip() if syllabus_raw else "",
+            "title": self._preprocessor.sanitize_text(title),
+            "syllabus_raw": self._preprocessor.sanitize_text(syllabus_raw),
             "department_raw": str(department_raw).strip() if department_raw else "",
             "url": url.strip() if url else "",
             "crawled_at": datetime.now(timezone.utc).isoformat(),

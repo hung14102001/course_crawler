@@ -1,5 +1,7 @@
 import re
 import html
+import math
+from collections import Counter
 
 # Common English & Vietnamese Stopwords for course syllabus processing
 ENGLISH_STOPWORDS = {
@@ -33,26 +35,29 @@ class TextPreprocessor:
     def __init__(self, remove_stopwords: bool = True):
         self.remove_stopwords = remove_stopwords
 
-    def clean_text(self, text: str) -> str:
+    def sanitize_text(self, text: str) -> str:
+        """HTML/URL cleanup only, casing and punctuation preserved. Used at
+        crawl time on raw source text (source markup varies per site), before
+        it becomes the display-facing title/description stored in Silver."""
         if not text or not isinstance(text, str):
             return ""
 
-        # 1. Unescape HTML entities (e.g. &amp;, &lt;)
         text = html.unescape(text)
-
-        # 2. Remove HTML tags using regex
         text = re.sub(r"<[^>]+>", " ", text)
-
-        # 3. Remove URLs
         text = re.sub(r"https?://\S+|www\.\S+", " ", text)
+        text = re.sub(r"\s+", " ", text).strip()
 
-        # 4. Lowercase normalization
+        return text
+
+    def clean_text(self, text: str) -> str:
+        """Full normalization for similarity matching: lowercase, punctuation
+        stripped. Not for display - use sanitize_text() to keep text readable."""
+        text = self.sanitize_text(text)
+        if not text:
+            return ""
+
         text = text.lower()
-
-        # 5. Remove special non-alphanumeric characters (keep unicode spaces & letters)
         text = re.sub(r"[^\w\s]", " ", text)
-
-        # 6. Normalize multiple spaces
         text = re.sub(r"\s+", " ", text).strip()
 
         return text
@@ -71,6 +76,22 @@ class TextPreprocessor:
         """Returns cleaned, stopword-filtered string for TF-IDF vectorization."""
         tokens = self.tokenize(text)
         return " ".join(tokens)
+
+def build_corpus_idfs(preprocessor: "TextPreprocessor", courses: list) -> dict:
+    """IDF over title+description+topics+outcomes, shared by the Gold run (main.py)
+    and the evaluation harness (evaluation.py) so both score pairs the same way."""
+    total_docs = len(courses)
+    if total_docs == 0:
+        return {}
+
+    df = Counter()
+    for c in courses:
+        text = f"{c.get('title', '')} {c.get('description', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
+        for tok in set(preprocessor.tokenize(text)):
+            df[tok] += 1
+
+    return {word: math.log((1.0 + total_docs) / (1.0 + freq)) + 1.0 for word, freq in df.items()}
+
 
 if __name__ == "__main__":
     prep = TextPreprocessor()

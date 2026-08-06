@@ -96,7 +96,7 @@ class CourseraCrawler(BaseCrawler):
                     if js_data.get("@type") == "Course":
                         raw_meta["json_ld"] = js_data
                         result["title"] = js_data.get("name", "")
-                        result["description"] = js_data.get("description", "")
+                        result["description"] = self._preprocessor.sanitize_text(js_data.get("description", ""))
                         result["level"] = js_data.get("educationalLevel", "")
                         result["prerequisites"] = js_data.get("coursePrerequisites", "")
                         result["enrollment"] = js_data.get("totalHistoricalEnrollment")

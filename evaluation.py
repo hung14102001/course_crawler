@@ -23,15 +23,13 @@ Usage:
 """
 import argparse
 import csv
-import math
 import os
 import random
 import logging
-from collections import Counter
 
 from silver_integration import SilverLayerBuilder
 from multilevel_similarity import MultiLevelSimilarityEngine
-from text_preprocessor import TextPreprocessor
+from text_preprocessor import TextPreprocessor, build_corpus_idfs
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("evaluation")
@@ -47,17 +45,6 @@ def _load_courses_and_features():
     engine = MultiLevelSimilarityEngine()
     features = [engine.precompute(c) for c in courses]
     return courses, engine, features
-
-
-def _build_corpus_idfs(courses: list) -> dict:
-    prep = TextPreprocessor()
-    df = Counter()
-    for c in courses:
-        text = f"{c.get('title','')} {c.get('description','')} {c.get('topics','')} {c.get('outcomes','')}"
-        for tok in set(prep.tokenize(text)):
-            df[tok] += 1
-    total_docs = len(courses)
-    return {w: math.log((1.0 + total_docs) / (1.0 + f)) + 1.0 for w, f in df.items()}
 
 
 def _existing_labels(path: str) -> dict:
@@ -76,7 +63,7 @@ def sample_pool(n: int = 200):
     """Stratified sample across the full score distribution, plus the label file
     keeps any labels already filled in on re-run (pooling, not overwriting)."""
     courses, engine, features = _load_courses_and_features()
-    corpus_idfs = _build_corpus_idfs(courses)
+    corpus_idfs = build_corpus_idfs(TextPreprocessor(), courses)
 
     logger.info(f"Scoring all pairs for {len(courses)} courses to build the sampling pool...")
     n_docs = len(features)
@@ -218,7 +205,7 @@ def calibrate(alpha: float = 0.001, n_samples: int = 50000):
     sources/departments are overwhelmingly non-duplicates) -> threshold = (1-alpha)
     percentile of that distribution, not a hand-picked number."""
     courses, engine, features = _load_courses_and_features()
-    corpus_idfs = _build_corpus_idfs(courses)
+    corpus_idfs = build_corpus_idfs(TextPreprocessor(), courses)
 
     by_source = {}
     for idx, c in enumerate(courses):

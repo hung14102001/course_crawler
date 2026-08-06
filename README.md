@@ -116,9 +116,12 @@ flowchart TB
 * **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào collection **Silver** `integrated_data` trong MongoDB. Tầng lưu trữ được trừu tượng qua `storage.py` (`LayerStorage`), nên đổi backend cho Gold layer (ví dụ sang DuckDB) sau này chỉ cần thêm 1 class, không sửa code gọi.
 
 ### 3. Tầng 3: Text Preprocessing & Tokenization (Tiền xử lý Văn bản)
-* **Làm sạch văn bản**: Loạt bỏ các thẻ HTML, ký tự đặc biệt, chuẩn hóa chữ thường (lowercasing), và lọc danh sách từ dừng (stopwords) tiếng Anh.
-* **Tách từ (Tokenization)**: Tách các văn bản thuộc tính (Title, Description, Topics, Outcomes) thành tập các token.
-* **Tạo trọng số Corpus IDF**: Tính toán **Inverse Document Frequency (IDF)** trên toàn bộ kho dữ liệu khóa học để phục vụ bài toán so khớp văn bản có trọng số.
+Tách theo nơi dữ liệu thực sự cần: mỗi phần chạy đúng tầng sở hữu dữ liệu đó, tránh dồn hết vào bước transform.
+* **Làm sạch HTML (Bronze/crawler)**: `TextPreprocessor.sanitize_text()` gỡ thẻ HTML/entity/URL, giữ nguyên chữ hoa-thường và dấu câu. Chạy ngay tại crawler (`build_raw_document` trong `crawlers/base.py`, và tại `coursera.py` cho field `description` lấy từ JSON-LD) vì mỗi nguồn có markup thô khác nhau — xử lý sát nguồn tránh Silver phải biết chi tiết HTML từng site.
+* **Tách từ & chuẩn hóa để so khớp (Gold)**: `TextPreprocessor.clean_text()`/`tokenize()` (lowercasing, bỏ ký tự đặc biệt, lọc stopwords) chạy trong `MultiLevelSimilarityEngine.precompute()` — chỉ dùng cho việc tính điểm tương đồng, không đụng vào text gốc hiển thị.
+* **Tạo trọng số Corpus IDF (Gold)**: `main.py build_corpus_idfs()` tính **Inverse Document Frequency (IDF)** trên toàn bộ kho dữ liệu khóa học để phục vụ so khớp văn bản có trọng số.
+
+Tầng Silver (`silver_integration.py`) không chạm text-cleaning nào — chỉ map schema (LAV), dedup theo `url`, và chuẩn hóa kiểu dữ liệu (`rating_score`, `enrollment`, `financial_aid`...).
 
 ### 4. Tầng 4: Multi-Level Similarity Engine (Bộ tính độ tương đồng đa tầng)
 Áp dụng công thức tổng hợp điểm tương đồng có trọng số ($FinalScore = \sum_{k=1}^5 w_k \times Sim_k$):
