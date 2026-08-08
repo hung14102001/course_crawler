@@ -56,6 +56,20 @@ SIM_TO_WEIGHT = {
 # actually has, so this weight only ever applies where the syllabus exists.
 DEFAULT_WEIGHTS = {"w_title": 0.25, "w_desc": 0.30, "w_syllabus": 0.45}
 
+# Two cuts, not one: three ordinal levels have two boundaries. Both were swept
+# together against the gold set (evaluation.py --ablate) rather than solved as
+# two separate binary problems, so the pair stays consistent.
+#   score < 0.22          -> 0  no meaningful overlap
+#   0.22 <= score < 0.38  -> 1  partial overlap, not a substitute
+#   score >= 0.38         -> 2  duplicate
+OVERLAP_CUTS = (0.22, 0.38)
+OVERLAP_LEVELS = ("khác", "trùng một phần", "trùng lặp")
+
+
+def overlap_level(score: float) -> int:
+    """Which of the three overlap bands a score falls in."""
+    return sum(score >= cut for cut in OVERLAP_CUTS)
+
 
 def weighted_score(sims: dict, weights: dict) -> float:
     """Weighted mean over the features that are actually comparable.
@@ -213,6 +227,10 @@ class MultiLevelSimilarityEngine:
             "source_2": c2.get("source"),
             "final_score": round(weighted_score(sims, self.weights), 4),
         }
+        # The brief asks for the degree of overlap, so the Gold layer grades every
+        # pair rather than only recording a score to be thresholded later.
+        result["overlap_level"] = overlap_level(result["final_score"])
+        result["overlap_label"] = OVERLAP_LEVELS[result["overlap_level"]]
         result.update({k: (round(v, 4) if v is not None else None) for k, v in sims.items()})
         return result
 
@@ -291,6 +309,14 @@ def _self_check():
     long_syllabus = secs(*[f"chapter on {w}" for w in b_only + b_only[:5]])
     assert len(long_syllabus) == MAX_SECTIONS_COMPARED
     assert long_syllabus[-1]["clean"] != f"chapter on {b_only[MAX_SECTIONS_COMPARED - 1]}"
+
+    # Band boundaries are inclusive at the bottom, so a score sitting exactly on a
+    # cut grades up - the same convention the gold-set sweep used.
+    assert [overlap_level(s) for s in (0.0, 0.219, 0.22, 0.379, 0.38, 1.0)] == [0, 0, 1, 1, 2, 2]
+    assert len(OVERLAP_LEVELS) == len(OVERLAP_CUTS) + 1
+
+    graded = engine.evaluate_pair(a, b)
+    assert graded["overlap_level"] == 2 and graded["overlap_label"] == "trùng lặp", graded
 
     print("similarity self-check passed")
 

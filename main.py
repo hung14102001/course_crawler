@@ -12,7 +12,7 @@ from crawlers.stanford import StanfordCrawler
 from crawlers.harvard import HarvardCrawler
 from silver_integration import SilverLayerBuilder
 from text_preprocessor import TextPreprocessor, CorpusIDF
-from multilevel_similarity import MultiLevelSimilarityEngine
+from multilevel_similarity import MultiLevelSimilarityEngine, OVERLAP_CUTS, OVERLAP_LEVELS
 from storage import LayerStorage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -91,11 +91,16 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int, re
     n = len(features)
     total_pairs = (n * (n - 1)) // 2
     evaluated = 0
+    # Counted over every pair, not over what survives --max-pairs: the top slice is
+    # all duplicates by construction, so counting there would say nothing about the
+    # corpus and hide the partial-overlap band entirely.
+    band_counts = [0] * len(OVERLAP_LEVELS)
 
     for i in range(n):
         for j in range(i + 1, n):
             sim_res = similarity_engine.evaluate_pair(features[i], features[j], corpus_idfs)
             evaluated += 1
+            band_counts[sim_res["overlap_level"]] += 1
 
             if sim_res["final_score"] >= score_threshold:
                 pairwise_results.append(sim_res)
@@ -104,6 +109,9 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int, re
                 logger.info(f"[Gold] ...{evaluated}/{total_pairs} pairs evaluated")
 
     logger.info(f"[Gold] Evaluated {evaluated}/{total_pairs} course pairs.")
+    for level, name in enumerate(OVERLAP_LEVELS):
+        logger.info(f"  [Gold] level {level} ({name}): {band_counts[level]} pairs "
+                    f"({100 * band_counts[level] / max(1, evaluated):.2f}%)")
 
     pairwise_results.sort(key=lambda x: x["final_score"], reverse=True)
     if max_pairs:
@@ -116,6 +124,8 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int, re
     os.makedirs("data/raw", exist_ok=True)
     with open("data/raw/similarity_report.json", "w", encoding="utf-8") as f:
         json.dump({"total_courses_integrated": len(courses),
+                   "total_pairs_evaluated": evaluated,
+                   "overlap_level_counts": dict(zip(OVERLAP_LEVELS, band_counts)),
                    "total_similar_pairs_found": len(pairwise_results),
                    "top_similarity_pairs": pairwise_results}, f, ensure_ascii=False, indent=2)
 
@@ -130,8 +140,14 @@ def main():
     parser.add_argument("--sources", nargs="+", default=["mit", "coursera", "stanford", "harvard"], help="List of sources to crawl")
     parser.add_argument("--skip-crawl", action="store_true", help="Skip Bronze extraction, reuse raw_courses already in MongoDB")
     parser.add_argument("--crawl-only", action="store_true", help="Only run Bronze extraction, skip Silver/Gold")
-    parser.add_argument("--score-threshold", type=float, default=0.15, help="Minimum final_score to keep a course pair in the Gold layer")
-    parser.add_argument("--max-pairs", type=int, default=500, help="Maximum number of course pairs to keep in the Gold layer")
+    parser.add_argument("--score-threshold", type=float, default=OVERLAP_CUTS[0],
+                        help=f"Minimum final_score to keep a pair in the Gold layer. Defaults to the "
+                             f"lower overlap cut ({OVERLAP_CUTS[0]}), below which a pair is graded "
+                             f"'{OVERLAP_LEVELS[0]}' - keeping those would store non-overlapping pairs")
+    parser.add_argument("--max-pairs", type=int, default=None,
+                        help="Cap on pairs kept in the Gold layer. Uncapped by default: a cap keeps only "
+                             "the highest-scoring pairs, which are all graded 'duplicate', so the "
+                             "partial-overlap band would never reach the Gold layer at all")
     parser.add_argument("--rebuild-idf", action="store_true",
                         help="Refreeze the corpus IDF from the current Silver layer. Rescores every pair, "
                              "so any gold labels and calibrated threshold must be re-derived afterwards.")

@@ -140,7 +140,17 @@ $$FinalScore(A,B) = \frac{\sum_k w_k \cdot Sim_k(A,B)}{\sum_k w_k} \quad \text{v
 
 `CorpusIDF` đóng băng ra `data/corpus_idf.json` và dùng chung cho `main.py` lẫn `evaluation.py`; đổi phải chủ động `--rebuild-idf`.
 
-Kết quả sắp xếp giảm dần, lưu vào collection **Gold** `similarity_pairs`, kèm snapshot `data/raw/similarity_report.json`.
+**Ba mức đầu ra.** Đề bài hỏi *mức độ* trùng lặp, nên mỗi cặp được **xếp hạng** chứ không chỉ chấm điểm. Ba mức cần **hai** điểm cắt (`n` lớp → `n−1` ranh giới), cả hai đọc từ gold set:
+
+| Điểm | Mức | Nhãn |
+|---|---|---|
+| `< 0.22` | 0 | khác |
+| `0.22 – 0.38` | 1 | trùng một phần |
+| `≥ 0.38` | 2 | trùng lặp |
+
+Trên 822.403 cặp: 98,00% mức 0 · 1,92% mức 1 · 0,08% mức 2.
+
+Kết quả sắp xếp giảm dần, lưu vào collection **Gold** `similarity_pairs` kèm `overlap_level` và `overlap_label`, cùng snapshot `data/raw/similarity_report.json`.
 
 > Lý do chọn từng feature/trọng số, các feature đã loại và toàn bộ lịch sử hiệu chỉnh: xem [Trace: Nhật ký hiệu chỉnh Evaluation](#-trace-nhật-ký-hiệu-chỉnh-evaluation).
 
@@ -231,6 +241,8 @@ Chỉ lấy tầng `top` thì gold set chỉ đo được những gì công th�
 **Quét trọng số** (`--ablate`): chỉ có 3 trọng số ràng buộc tổng = 1, nên quét thẳng toàn bộ simplex với bước 0.05 → 231 tổ hợp, chạy trong một giây. Không cần danh sách config viết tay — `uniform`, `desc_heavy`, `drop_w_title`... đều là điểm trên lưới này.
 
 **Ngưỡng**: đọc từ đường Precision-Recall của bộ trọng số tốt nhất, báo cáo 3 điểm vận hành kèm **tiêu chí phát biểu rõ ràng** (`precision >= 0.80` / `max F1` / `recall >= 0.80`) thay vì một con số trần trụi.
+
+**Hai điểm cắt ba mức**: quét chung cả cặp `(t₁, t₂)` tối ưu macro-F1, không giải hai bài toán nhị phân rời — chọn độc lập thì không có gì đảm bảo `t₁ < t₂`. In kèm ma trận nhầm lẫn 3×3.
 
 Mọi bảng in **hai lần**: toàn bộ, và chỉ cặp chéo nguồn — đề bài là trùng lặp giữa các nguồn khác nhau, còn cặp nội bộ cùng trường phần lớn là môn nối tiếp và dễ hơn hẳn, để chung sẽ thổi phồng mọi con số.
 
@@ -335,9 +347,26 @@ Chống overfit **bằng cách đọc bảng, không bằng code**: 231 tổ h�
 
 `--ablate` **tính lại** `sim_*` từ Silver theo `course_id` thay vì đọc cột trong CSV — công thức đã đổi hai lần, tune trên số đóng băng lúc lấy mẫu là tune công thức cũ. Có cảnh báo khi lệch.
 
+### T6 — Hiệu chỉnh trên 154 nhãn
+
+| | Trước | Sau |
+|---|---|---|
+| Trọng số | 0.25 / 0.30 / 0.45 | **giữ nguyên** — nằm trong vùng phẳng của cả hai mục tiêu |
+| Ngưỡng | 0.15 (chọn tay) | **0.22 và 0.38** — hai điểm cắt ba mức |
+
+Gold set: 154 cặp (38 trùng lặp · 41 một phần · 75 khác), trong đó 69 cặp chéo nguồn.
+
+**Phát hiện chặn:** chỉ **1/69** cặp chéo nguồn có syllabus cả hai bên, nên `w_syllabus` **không kiểm chứng được** bằng tập nhãn này. Bảng "toàn bộ" báo `syllabus 0.95` thắng, bảng "chéo nguồn" báo `desc 0.95` thắng — ngược nhau vì cơ chế chuẩn hóa: với 68/69 cặp thiếu syllabus, bộ `0.00/0.05/0.95` rút gọn thành đúng `score = desc`. Trọng số 0.45 đến từ lập luận thiết kế, và chỉ tác động 2,9% số cặp.
+
+**Đánh đổi thật** nằm giữa title và description, hai mục tiêu kéo ngược chiều: dồn về title thì AP_strict 0.454 → 0.650, dồn về desc thì AP_loose 0.810 → 0.895. Vùng title 0.10–0.25 phẳng (AP_strict 0.593→0.611), nhỏ hơn nhiễu ở n=69 với 16 dương → **đọc vùng phẳng, chọn số tròn, không lấy argmax**.
+
+**Bằng chứng thứ hai cho việc không đuổi theo argmax:** bộ tối ưu AP_loose (`0.05/0.95/0.00`) chỉ đạt macro-F1 **0.574** trên bài toán ba lớp, trong khi bộ đang dùng đạt **0.770**. AP chỉ đo *thứ tự*, không đo *khoảng cách* — một bộ trọng số có thể xếp đúng thứ tự mà dồn cả ba lớp vào dải hẹp, không cắt ra ba vùng được.
+
+Ma trận nhầm lẫn tại `0.22 / 0.38` (69 cặp chéo nguồn): đúng hoàn toàn 0.797, **lệch 2 bậc chỉ 3/69**. Lớp giữa khó nhất (recall 0.571) — hợp lý, vì đó vốn là vùng xám cả với người gán nhãn.
+
 ### Giới hạn đã biết
 
-- **Toàn bộ số liệu là in-sample**: trọng số và ngưỡng đọc trên cùng tập nhãn, chưa tách train/test. Đủ để **biện minh một lựa chọn**, không đủ để công bố như số hiệu năng. Thêm `StratifiedKFold` là ~5 dòng khi cần.
+- **Số liệu hiệu chỉnh là in-sample**: trọng số và ngưỡng đọc trên cùng tập nhãn, chưa tách train/test. Đủ để **biện minh một lựa chọn**, không đủ để công bố như số hiệu năng. Thêm `StratifiedKFold` là ~5 dòng khi cần.
 - **Không hiệu chỉnh inverse-propensity**: lấy mẫu phân tầng nên P/R tuyệt đối không ngoại suy ra toàn corpus. AP dùng để **so tương đối giữa các bộ trọng số** — hợp lệ. Cột `sample_prob` vẫn ghi sẵn để sau này làm được.
 - **Một người gán nhãn**, không có số đo độ nhất quán (kappa).
 - Chưa có: nDCG, Spearman, P@10, bootstrap CI. Mỗi cái 2–5 dòng dùng hàm sklearn/scipy có sẵn, gắn sau không phải sửa cấu trúc.
