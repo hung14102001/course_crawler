@@ -60,6 +60,10 @@ Không chồng lấn đáng kể. Chung vài từ khóa chung chung không tính
 
 Hai quy tắc cuối giữ nhãn `2` cho những cặp thật sự rõ ràng, tránh thổi phồng kết quả.
 
+## Gán nhãn bằng AI
+
+Prompt sẵn dùng: [`LABELING_PROMPT.md`](LABELING_PROMPT.md) — buộc model tra cứu trên internet trước khi quyết định, và trả về danh sách chủ đề tìm được ở mỗi môn để kiểm chứng lại. Chỉ dùng với model có duyệt web.
+
 ## Sau khi gán xong
 
 ```bash

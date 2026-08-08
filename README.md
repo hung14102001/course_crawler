@@ -206,7 +206,7 @@ Sau khi chạy `main.py` (không có `--crawl-only`):
 python evaluation.py --sample-pool
 
 # 2. Điền cột `label`: 0 = khác, 1 = trùng một phần, 2 = trùng lặp
-#    Rubric + ví dụ: data/LABELING.md. Chạy lại --sample-pool không mất nhãn đã điền.
+#    Rubric + ví dụ: data/LABELING.md. Gán bằng AI: data/LABELING_PROMPT.md. Chạy lại --sample-pool không mất nhãn đã điền.
 
 # 3. Quét toàn bộ không gian trọng số + đọc ngưỡng từ đường PR
 python evaluation.py --ablate
