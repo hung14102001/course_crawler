@@ -14,51 +14,84 @@ _COURSE_HREF = re.compile(r"^/(learn|specializations|professional-certificates)/
 _JSONLD_HREF = re.compile(r'&quot;href&quot;:&quot;(/[^&]+?)&quot;')
 
 class CourseraCrawler(BaseCrawler):
+    # Coursera stops honouring the query and serves only its promoted carousel
+    # after roughly 20-30 searches at the default pace, so this one crawls slower.
+    target_delay = 6.0
+
     def __init__(self, db_instance):
         super().__init__(source_name="coursera", db_instance=db_instance)
         self.base_url = "https://www.coursera.org"
         self.session = requests.Session()
         self.session.headers.update(HTTP_HEADERS)
+        self._promoted = None  # URLs Coursera shows regardless of query - see _promoted_urls()
 
-    def search_course_urls(self, query: str, limit: int = 20, max_pages: int = 10, retries: int = 4) -> list:
+    def _promoted_urls(self) -> set:
+        """URL set Coursera returns for a query that matches nothing.
+
+        Under rate limiting Coursera stops honouring the query and serves the same
+        promoted carousel for everything. Those are real course URLs, so nothing
+        downstream can tell them apart from results - the crawler would silently
+        store one source's ad block as if it were 40 queries' worth of courses.
+        Probing once with a nonsense query calibrates what to ignore.
+        """
+        if self._promoted is None:
+            self._promoted = set(self._search_page_urls("zzqqxx no such subject zz", limit=30))
+            if self._promoted:
+                self.logger.info(f"Coursera: ignoring {len(self._promoted)} query-independent promoted URLs.")
+        return self._promoted
+
+    def _search_page_urls(self, query: str, limit: int, max_pages: int = 3) -> list:
+        """Course URLs on the search pages for `query`, promoted ones included."""
+        urls = []
+        for page in range(1, max_pages + 1):
+            try:
+                resp = self.session.get(f"{self.base_url}/search", params={"query": query, "page": page}, timeout=15)
+                resp.encoding = "utf-8"
+                if resp.status_code != 200:
+                    continue
+
+                # Primary: real <a href> tags. Coursera serves these as absolute
+                # URLs (https://www.coursera.org/learn/...) - match on the path only.
+                soup = BeautifulSoup(resp.text, "html.parser")
+                for a in soup.select("a[href]"):
+                    href = urllib.parse.urlparse(a["href"]).path.split("?")[0]
+                    if _COURSE_HREF.match(href):
+                        full_url = self.base_url + href
+                        if full_url not in urls:
+                            urls.append(full_url)
+
+                # Fallback: search results embedded as escaped JSON (React props), no <a> tag.
+                for raw_href in _JSONLD_HREF.findall(resp.text):
+                    href = html.unescape(raw_href).split("?")[0]
+                    if _COURSE_HREF.match(href):
+                        full_url = self.base_url + href
+                        if full_url not in urls:
+                            urls.append(full_url)
+
+                if len(urls) >= limit:
+                    break
+                time.sleep(0.5)
+            except Exception as e:
+                self.logger.warning(f"Coursera search query '{query}' page {page} error: {e}")
+        return urls[:limit]
+
+    def search_course_urls(self, query: str, limit: int = 20, max_pages: int = 3, retries: int = 2) -> list:
         # coursera.org/search serves query-specific results inconsistently - same request,
-        # sometimes a generic nav-only page with no course links at all. Retrying the whole
-        # query a few times is the only reliable way to get real results.
+        # sometimes a generic nav-only page, sometimes only the promoted carousel. Retrying
+        # the whole query a couple times is the only reliable way to get real results.
+        # max_pages/retries kept low - bursting requests is what gets the session throttled.
+        promoted = self._promoted_urls()
         for attempt in range(1, retries + 1):
-            urls = []
-            for page in range(1, max_pages + 1):
-                try:
-                    resp = self.session.get(f"{self.base_url}/search", params={"query": query, "page": page}, timeout=15)
-                    resp.encoding = "utf-8"
-                    if resp.status_code != 200:
-                        continue
-
-                    # Primary: real <a href> tags (present on some responses/pages).
-                    soup = BeautifulSoup(resp.text, "html.parser")
-                    for a in soup.select("a[href]"):
-                        href = a["href"].split("?")[0]
-                        if _COURSE_HREF.match(href):
-                            full_url = self.base_url + href
-                            if full_url not in urls:
-                                urls.append(full_url)
-
-                    # Fallback: search results embedded as escaped JSON (React props), no <a> tag.
-                    for raw_href in _JSONLD_HREF.findall(resp.text):
-                        href = html.unescape(raw_href).split("?")[0]
-                        if _COURSE_HREF.match(href):
-                            full_url = self.base_url + href
-                            if full_url not in urls:
-                                urls.append(full_url)
-
-                    if len(urls) >= limit:
-                        break
-                    time.sleep(0.3)
-                except Exception as e:
-                    self.logger.warning(f"Coursera search query '{query}' page {page} error: {e}")
+            # Ask for extra so the promoted block doesn't eat the whole quota.
+            urls = [u for u in self._search_page_urls(query, limit + len(promoted), max_pages)
+                    if u not in promoted]
             if urls:
                 return urls[:limit]
-            self.logger.warning(f"Coursera search '{query}' attempt {attempt}/{retries} returned no course links, retrying...")
+            self.logger.warning(f"Coursera search '{query}' attempt {attempt}/{retries} returned only promoted/no results, retrying...")
             time.sleep(2.0)
+        # Everything this query returned was the query-independent promoted set: Coursera
+        # is not honouring the query. Returning [] beats storing an ad block as courses.
+        self.logger.warning(f"Coursera search '{query}': no query-specific results (likely rate-limited), skipping.")
         return []
 
     def parse_course_page(self, course_url: str) -> dict:
@@ -163,6 +196,13 @@ class CourseraCrawler(BaseCrawler):
                 except Exception:
                     continue
 
+            # /specializations/ and /professional-certificates/ pages carry no
+            # @type=Course JSON-LD, so their description has to come from the meta tag.
+            if not result["description"]:
+                meta_desc = soup.find("meta", attrs={"name": "description"})
+                if meta_desc and meta_desc.get("content"):
+                    result["description"] = self._preprocessor.sanitize_text(meta_desc["content"])
+
             # Fallback for HTML element titles & modules
             if not result["title"]:
                 h1 = soup.find("h1")
@@ -198,6 +238,9 @@ class CourseraCrawler(BaseCrawler):
             result["syllabus_raw"] = "\n".join(filter(None, parts))
 
             raw_meta.update({
+                # Without this, Silver falls back to syllabus_raw for the description -
+                # which is a boilerplate header identical across every Coursera course.
+                "description": result["description"],
                 "provider": result["provider"],
                 "instructors": result["instructors"],
                 "level": result["level"],

@@ -1,5 +1,7 @@
 import re
+import os
 import html
+import json
 import math
 from collections import Counter
 
@@ -72,30 +74,72 @@ class TextPreprocessor:
             words = [w for w in words if w not in STOPWORDS and len(w) > 1]
         return words
 
-    def preprocess_pipeline(self, text: str) -> str:
-        """Returns cleaned, stopword-filtered string for TF-IDF vectorization."""
-        tokens = self.tokenize(text)
-        return " ".join(tokens)
+IDF_PATH = "data/corpus_idf.json"
 
-def build_corpus_idfs(preprocessor: "TextPreprocessor", courses: list) -> dict:
-    """IDF over title+description+topics+outcomes, shared by the Gold run (main.py)
-    and the evaluation harness (evaluation.py) so both score pairs the same way."""
-    total_docs = len(courses)
-    if total_docs == 0:
-        return {}
 
-    df = Counter()
-    for c in courses:
-        text = f"{c.get('title', '')} {c.get('description', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
-        for tok in set(preprocessor.tokenize(text)):
-            df[tok] += 1
+class CorpusIDF:
+    """Frozen IDF weights over title+description+outcomes+subject_tags.
 
-    return {word: math.log((1.0 + total_docs) / (1.0 + freq)) + 1.0 for word, freq in df.items()}
+    Frozen, not recomputed per run: IDF is part of the scoring function, so
+    letting it drift with the corpus silently rescores every pair. Gold labels
+    collected against one IDF and a threshold calibrated against another are
+    not comparable, which makes the whole evaluation unreproducible. Crawl more
+    courses and the old weights still apply - pass rebuild=True to move to a new
+    frozen version deliberately, and re-run the evaluation when you do.
+    """
+
+    def __init__(self, weights: dict, total_docs: int):
+        self.weights = weights
+        # An unseen word appeared in no document, so it is the rarest thing there
+        # is and takes the df=0 weight. Defaulting to 1.0 (the floor, i.e. a word
+        # in *every* document) treated new vocabulary as the most common of all.
+        self.oov = math.log(1.0 + total_docs) + 1.0
+
+    def __getitem__(self, word: str) -> float:
+        return self.weights.get(word, self.oov)
+
+    def __len__(self) -> int:
+        return len(self.weights)
+
+    @classmethod
+    def build(cls, preprocessor: "TextPreprocessor", courses: list) -> "CorpusIDF":
+        df = Counter()
+        for c in courses:
+            text = " ".join(str(c.get(f) or "") for f in ("title_norm", "description", "outcomes", "subject_tags"))
+            for tok in set(preprocessor.tokenize(text)):
+                df[tok] += 1
+        n = len(courses)
+        return cls({w: math.log((1.0 + n) / (1.0 + freq)) + 1.0 for w, freq in df.items()}, n)
+
+    @classmethod
+    def load_or_build(cls, preprocessor: "TextPreprocessor", courses: list,
+                      path: str = IDF_PATH, rebuild: bool = False) -> "CorpusIDF":
+        if not rebuild and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                blob = json.load(f)
+            return cls(blob["weights"], blob["total_docs"])
+
+        idf = cls.build(preprocessor, courses)
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"total_docs": len(courses), "weights": idf.weights}, f)
+        return idf
+
+
+def _self_check():
+    prep = TextPreprocessor()
+    sample = "<h1>Introduction to Algorithms</h1><p>Learn <b>sorting</b> &amp; graph search in Python!</p>"
+    assert prep.tokenize(sample) == ["algorithms", "sorting", "graph", "search", "python"]
+
+    idf = CorpusIDF.build(prep, [{"title_norm": "Linear Algebra", "description": "matrices everywhere"},
+                                 {"title_norm": "Graph Theory", "description": "graphs everywhere"}])
+    # A word in every document sits at the floor; a rarer one scores higher...
+    assert idf["everywhere"] < idf["matrices"]
+    # ...and a word in no document is rarer still, so it must beat both.
+    assert idf["quantum"] > idf["matrices"], (idf["quantum"], idf["matrices"])
+
+    print("text preprocessor self-check passed")
 
 
 if __name__ == "__main__":
-    prep = TextPreprocessor()
-    sample = "<h1>Introduction to Algorithms</h1><p>Learn <b>sorting</b> &amp; graph search in Python!</p>"
-    print("Cleaned:", prep.clean_text(sample))
-    print("Tokens:", prep.tokenize(sample))
-    print("Pipeline:", prep.preprocess_pipeline(sample))
+    _self_check()

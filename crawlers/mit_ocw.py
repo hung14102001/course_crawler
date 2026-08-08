@@ -7,6 +7,20 @@ import logging
 
 _log = logging.getLogger(__name__)
 
+# OCW publishes each offering of a course separately and the term lives only in the
+# URL slug (.../2-086-numerical-computation-for-mechanical-engineers-spring-2013/).
+# Without it, three offerings of 2.086 look like three distinct courses.
+_TERM_IN_URL = re.compile(r"-(spring|summer|fall|winter|january-iap)-(\d{4})/?$", re.I)
+
+
+def parse_term_from_url(url: str) -> tuple:
+    """('Spring 2013', 2013) from an OCW course URL, or ('', None)."""
+    m = _TERM_IN_URL.search(url or "")
+    if not m:
+        return "", None
+    season = m.group(1).replace("-", " ").title()
+    return f"{season} {m.group(2)}", int(m.group(2))
+
 
 class MITOCWCrawler(BaseCrawler):
     def __init__(self, db_instance):
@@ -93,8 +107,12 @@ class MITOCWCrawler(BaseCrawler):
                 syllabus_text,
             ]))
 
+            term, year = parse_term_from_url(url)
+
             raw_meta = {
                 "provider": "MIT OpenCourseWare",
+                "term": term,
+                "year": year,
                 "level": ", ".join(level) or "Undergraduate/Graduate",
                 "workload": "Self-paced / Semester length",
                 "prerequisites": "See course syllabus",

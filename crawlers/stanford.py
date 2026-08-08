@@ -33,6 +33,8 @@ class StanfordCrawler(BaseCrawler):
 
         raw_meta = {
             "provider": "Stanford University",
+            "term": year,
+            "year": int(year.split("-")[0]) if year and year[:4].isdigit() else None,
             "level": c.academic_career or "Introductory",
             "workload": f"{c.units_min}-{c.units_max} units",
             "prerequisites": "See Stanford Bulletin",

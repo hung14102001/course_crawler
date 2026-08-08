@@ -28,15 +28,15 @@ import random
 import logging
 
 from silver_integration import SilverLayerBuilder
-from multilevel_similarity import MultiLevelSimilarityEngine
-from text_preprocessor import TextPreprocessor, build_corpus_idfs
+from multilevel_similarity import MultiLevelSimilarityEngine, weighted_score, SIM_TO_WEIGHT
+from text_preprocessor import TextPreprocessor, CorpusIDF
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("evaluation")
 
 GOLD_CSV = "data/gold_labels.csv"
-SIM_FIELDS = ["sim_title", "sim_desc", "sim_topics", "sim_outcomes", "sim_prereqs", "sim_provider", "sim_level"]
-WEIGHT_KEYS = ["w_title", "w_desc", "w_topics", "w_outcomes", "w_prereqs", "w_provider", "w_level"]
+SIM_FIELDS = list(SIM_TO_WEIGHT)
+WEIGHT_KEYS = list(SIM_TO_WEIGHT.values())
 
 
 def _load_courses_and_features():
@@ -63,7 +63,7 @@ def sample_pool(n: int = 200):
     """Stratified sample across the full score distribution, plus the label file
     keeps any labels already filled in on re-run (pooling, not overwriting)."""
     courses, engine, features = _load_courses_and_features()
-    corpus_idfs = build_corpus_idfs(TextPreprocessor(), courses)
+    corpus_idfs = CorpusIDF.load_or_build(TextPreprocessor(), courses)
 
     logger.info(f"Scoring all pairs for {len(courses)} courses to build the sampling pool...")
     n_docs = len(features)
@@ -150,8 +150,10 @@ def ablate():
         for r in csv.DictReader(f):
             if r["label"].strip() in ("0", "1"):
                 r["label"] = int(r["label"])
+                # Blank = feature not comparable for this pair (see weighted_score),
+                # which must stay None rather than collapse to 0.0.
                 for k in SIM_FIELDS:
-                    r[k] = float(r[k])
+                    r[k] = float(r[k]) if r[k].strip() != "" else None
                 rows.append(r)
 
     if len(rows) < 10:
@@ -166,26 +168,19 @@ def ablate():
 
     # Drop each feature: zero its weight, renormalize the rest to sum to 1.
     for key in WEIGHT_KEYS:
-        cfg = dict(default_weights)
-        dropped = cfg.pop(key)
+        cfg = {k: v for k, v in default_weights.items() if k != key}
         remaining_sum = sum(cfg.values())
-        cfg = {k: v / remaining_sum for k, v in cfg.items()}
-        cfg[key] = 0.0
-        configs[f"drop_{key}"] = cfg
+        configs[f"drop_{key}"] = {**{k: v / remaining_sum for k, v in cfg.items()}, key: 0.0}
 
     configs["uniform"] = {k: 1.0 / len(WEIGHT_KEYS) for k in WEIGHT_KEYS}
-    configs["desc_heavy"] = {"w_title": 0.05, "w_desc": 0.5, "w_topics": 0.2, "w_outcomes": 0.15, "w_prereqs": 0.05, "w_provider": 0.025, "w_level": 0.025}
-    configs["title_heavy"] = {"w_title": 0.4, "w_desc": 0.3, "w_topics": 0.15, "w_outcomes": 0.1, "w_prereqs": 0.025, "w_provider": 0.0125, "w_level": 0.0125}
-
-    key_map = {"w_title": "sim_title", "w_desc": "sim_desc", "w_topics": "sim_topics",
-               "w_outcomes": "sim_outcomes", "w_prereqs": "sim_prereqs", "w_provider": "sim_provider", "w_level": "sim_level"}
+    configs["desc_heavy"] = {"w_title": 0.20, "w_desc": 0.65, "w_syllabus": 0.15}
+    configs["title_heavy"] = {"w_title": 0.55, "w_desc": 0.30, "w_syllabus": 0.15}
 
     results = []
     for name, weights in configs.items():
         scored = []
         for r in rows:
-            score = sum(weights[wk] * r[key_map[wk]] for wk in WEIGHT_KEYS)
-            scored.append((score, r["label"]))
+            scored.append((weighted_score(r, weights), r["label"]))
         scored.sort(key=lambda x: x[0], reverse=True)
         ap = _average_precision([l for _, l in scored])
         f1, thresh = _best_f1(scored)
@@ -205,7 +200,7 @@ def calibrate(alpha: float = 0.001, n_samples: int = 50000):
     sources/departments are overwhelmingly non-duplicates) -> threshold = (1-alpha)
     percentile of that distribution, not a hand-picked number."""
     courses, engine, features = _load_courses_and_features()
-    corpus_idfs = build_corpus_idfs(TextPreprocessor(), courses)
+    corpus_idfs = CorpusIDF.load_or_build(TextPreprocessor(), courses)
 
     by_source = {}
     for idx, c in enumerate(courses):

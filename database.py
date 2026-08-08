@@ -28,9 +28,6 @@ class Database:
             self.db[source].create_index([("url", ASCENDING)], unique=True)
         logger.info(f"MongoDB indexes initialized on database '{self.db.name}' for sources {SOURCES}.")
 
-    def get_collection(self, source: str):
-        return self.db[source]
-
     def upsert_raw(self, docs: list) -> int:
         if not docs:
             return 0
@@ -50,4 +47,4 @@ class Database:
         return total
 
     def count_documents(self, source: str) -> int:
-        return self.get_collection(source).count_documents({})
+        return self.db[source].count_documents({})

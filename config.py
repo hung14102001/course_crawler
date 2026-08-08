@@ -4,7 +4,6 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 
 # One MongoDB, one database per medallion layer. Within each layer database,
 # one collection per data source (coursera, mit, stanford, harvard).
-# GOLD_BACKEND is the one knob to flip if Gold later moves to DuckDB/etc.
 BRONZE_DB = os.getenv("MONGO_BRONZE_DB", "bronze")
 SILVER_DB = os.getenv("MONGO_SILVER_DB", "silver")
 GOLD_DB = os.getenv("MONGO_GOLD_DB", "gold")
@@ -12,7 +11,17 @@ GOLD_DB = os.getenv("MONGO_GOLD_DB", "gold")
 SOURCES = ["coursera", "mit", "stanford", "harvard"]  # Bronze collection names, raw schema differs per source
 SILVER_COLLECTION = "integrated_data"  # LAV mediated schema, one unified collection ('source' is just a field)
 GOLD_COLLECTION = "similarity_pairs"   # cross-source pairs, doesn't split by source
-GOLD_BACKEND = os.getenv("GOLD_BACKEND", "mongo")
+
+# Courses fetched per target. MIT/Coursera run 42 topic queries, Stanford 17
+# departments and Harvard 12 subjects - one shared limit would hand MIT and
+# Coursera 3x the corpus and skew every cross-source comparison toward them.
+# These values aim at a comparable number of courses per source.
+SOURCE_LIMITS = {
+    "mit": 10,        # 42 queries
+    "coursera": 10,   # 42 queries
+    "stanford": 25,   # 17 departments
+    "harvard": 35,    # 12 subjects
+}
 
 HTTP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",

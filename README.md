@@ -30,7 +30,7 @@ Hệ thống được thiết kế theo 4 tầng xử lý dữ liệu chuẩn h�
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │ Tầng 4: Multi-Level Similarity Engine                           │
-│         Title + Description + Topics + Outcomes + Prerequisites │
+│         Title + Description + Syllabus (weighted, None-aware)   │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -111,28 +111,60 @@ flowchart TB
 
 ### 2. Tầng 2: LAV Integration Layer (Tích hợp dữ liệu theo Local As View)
 * **Mediated Schema**: Thiết lập cấu trúc dữ liệu chuẩn hóa chung cho đối tượng khóa học:
-  `Course(id, title, desc, topics, outcomes, prereqs, provider, url, source, duration, rating, enrollment, certificate_type, financial_aid)`
+  `Course(id, title, title_norm, description, outcomes, subject_tags, sections_json, provider, academic_level, difficulty, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)`
+* **Chuẩn hóa ngữ nghĩa field**: mỗi nguồn nhét nội dung khác nhau vào cùng một key thô, nên `extract_mediated_content()` định tuyến lại theo nguồn — `outcomes` chỉ chứa chuẩn đầu ra thật, `sections_json` chỉ chứa cấu trúc môn học thật, phân loại ngành của MIT tách sang `subject_tags`. Field rỗng là khoảng trống trung thực để engine bỏ qua, tốt hơn là nhồi text sai loại vào.
 * **Source Views Mapping**: Thiết lập quy tắc ánh xạ Logic/Datalog giữa từng cấu trúc collection thô về Mediated Schema.
-* **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào collection **Silver** `integrated_data` trong MongoDB. Tầng lưu trữ được trừu tượng qua `storage.py` (`LayerStorage`), nên đổi backend cho Gold layer (ví dụ sang DuckDB) sau này chỉ cần thêm 1 class, không sửa code gọi.
+* **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào collection **Silver** `integrated_data` trong MongoDB. Việc đọc/ghi cả một layer gói trong `storage.py` (`LayerStorage`).
 
 ### 3. Tầng 3: Text Preprocessing & Tokenization (Tiền xử lý Văn bản)
 Tách theo nơi dữ liệu thực sự cần: mỗi phần chạy đúng tầng sở hữu dữ liệu đó, tránh dồn hết vào bước transform.
 * **Làm sạch HTML (Bronze/crawler)**: `TextPreprocessor.sanitize_text()` gỡ thẻ HTML/entity/URL, giữ nguyên chữ hoa-thường và dấu câu. Chạy ngay tại crawler (`build_raw_document` trong `crawlers/base.py`, và tại `coursera.py` cho field `description` lấy từ JSON-LD) vì mỗi nguồn có markup thô khác nhau — xử lý sát nguồn tránh Silver phải biết chi tiết HTML từng site.
 * **Tách từ & chuẩn hóa để so khớp (Gold)**: `TextPreprocessor.clean_text()`/`tokenize()` (lowercasing, bỏ ký tự đặc biệt, lọc stopwords) chạy trong `MultiLevelSimilarityEngine.precompute()` — chỉ dùng cho việc tính điểm tương đồng, không đụng vào text gốc hiển thị.
-* **Tạo trọng số Corpus IDF (Gold)**: `main.py build_corpus_idfs()` tính **Inverse Document Frequency (IDF)** trên toàn bộ kho dữ liệu khóa học để phục vụ so khớp văn bản có trọng số.
+* **Tạo trọng số Corpus IDF (Gold)**: `CorpusIDF` (trong `text_preprocessor.py`) tính **Inverse Document Frequency** trên toàn kho khóa học, đóng băng ra `data/corpus_idf.json` và dùng chung cho cả pipeline lẫn evaluation — xem Tầng 4.
 
 Tầng Silver (`silver_integration.py`) không chạm text-cleaning nào — chỉ map schema (LAV), dedup theo `url`, và chuẩn hóa kiểu dữ liệu (`rating_score`, `enrollment`, `financial_aid`...).
 
 ### 4. Tầng 4: Multi-Level Similarity Engine (Bộ tính độ tương đồng đa tầng)
-Áp dụng công thức tổng hợp điểm tương đồng có trọng số ($FinalScore = \sum_{k=1}^5 w_k \times Sim_k$):
 
-1. **Title Similarity ($w_1 = 0.25$)**: Kết hợp **Edit Distance (Levenshtein)** và **Jaro-Winkler Similarity** để so sánh tên môn học.
-2. **Description Similarity ($w_2 = 0.35$)**: So sánh nội dung mô tả chi tiết môn học bằng **TF-IDF Cosine Similarity**.
-3. **Topic Matching ($w_3 = 0.15$)**: So sánh chương mục và chủ đề khóa học bằng **Overlap Ratio** và **Jaccard Index**.
-4. **Outcomes Similarity ($w_4 = 0.15$)**: So sánh chuẩn đầu ra của khóa học qua thuật toán **Soft TF-IDF / Jaccard**.
-5. **Prerequisites Similarity ($w_5 = 0.10$)**: So sánh môn học điều kiện/tiên quyết bằng **Exact Token Match & Overlap**.
+Điểm cuối là **trung bình có trọng số trên những feature thực sự so sánh được** của cặp đang xét:
 
-Kết quả so khớp được sắp xếp và lưu trữ tự động vào collection **Gold** `evaluation_data` trong MongoDB, kèm bản snapshot JSON tại `data/raw/similarity_report.json` để xem nhanh.
+$$FinalScore(A,B) = \frac{\sum_k w_k \cdot Sim_k(A,B)}{\sum_k w_k} \quad \text{với } k \text{ chạy trên các feature có } Sim_k \neq \text{None}$$
+
+`Sim_k = None` nghĩa là **một trong hai bên không có dữ liệu ở field đó** — khác hẳn với "so ra 0 điểm". Nếu tính None thành 0, một môn sẽ bị trừ điểm chỉ vì nguồn của nó không công bố field đó. Feature thiếu bị loại khỏi cả tử số lẫn mẫu số, phần trọng số còn lại tự chuẩn hóa lại về 1.
+
+#### Ba feature
+
+| # | Feature | Trọng số | Kỹ thuật | Nguồn dữ liệu (Silver) |
+|---|---|---|---|---|
+| 1 | **Title Similarity** | **0.35** | `max(` Levenshtein normalized similarity, Jaccard trên tập token `)` | `title_norm` |
+| 2 | **Description Similarity** | **0.45** | TF-IDF Cosine Similarity, IDF lấy từ corpus đóng băng | `description` |
+| 3 | **Syllabus Similarity** | **0.20** | Monge-Elkan best-match trung bình hai chiều trên danh sách chương mục | `sections_json` |
+
+**1. Title** dùng `title_norm` — bản đã gỡ tiền tố mã môn. Stanford ghi tiêu đề dạng `"CS 46: Working with Data"` (100% số môn), ba nguồn còn lại không có mã trong tiêu đề; để nguyên thì tiền tố đó là hằng số riêng của một nguồn, làm lệch mọi phép so chéo nguồn.
+
+**2. Description** là feature xương sống: đây là field duy nhất phủ 100% ở cả bốn nguồn, nên nhận trọng số cao nhất.
+
+**3. Syllabus** so từng cặp chương mục bằng `0.4 × Sim(tên) + 0.6 × Sim(mô tả)`, lấy tối đa 6 chương mục mỗi môn để chặn chi phí $O(n \times m)$, rồi lấy trung bình best-match hai chiều (Monge-Elkan). Đây là feature duy nhất chạm tới **cấu trúc** đề cương, nhưng thưa: chỉ MIT (lecture list) và Coursera (module) có cấu trúc thật, nên nó chỉ kích hoạt ở **2.9% số cặp chéo nguồn**. Phần lớn cặp được chấm bằng title + description.
+
+#### Corpus IDF đóng băng
+
+IDF là **một phần của hàm chấm điểm**, không phải thống kê phụ trợ. Nếu tính lại mỗi lần chạy thì thêm vài môn mới là toàn bộ điểm số cũ dịch chuyển — nhãn vàng gán trước đó và ngưỡng đã hiệu chuẩn lập tức hết hiệu lực, evaluation mất tính tái lập.
+
+Vì vậy `CorpusIDF.load_or_build()` tính một lần rồi lưu ra `data/corpus_idf.json` và tái sử dụng ở cả `main.py` lẫn `evaluation.py`. Muốn đổi phải chủ động chạy `--rebuild-idf`, và phải làm lại gold set + ngưỡng sau đó. Từ chưa từng xuất hiện trong corpus nhận IDF **cao nhất** ($\log(1+N)+1$, ứng với $df=0$) vì nó là từ hiếm nhất có thể.
+
+#### Những feature đã loại bỏ
+
+Bốn feature trong bản trước đã bị gỡ sau khi đo trên dữ liệu thật (1283 môn):
+
+| Feature | Lý do loại |
+|---|---|
+| `prereqs` | Coverage **0%** ở MIT, Stanford, Harvard. Chỉ Coursera có 21% |
+| `provider` | Mã hóa **danh tính nguồn**, ngược dấu với mục tiêu tìm trùng lặp *xuyên trường* |
+| `level` | Mang hai thang khác nhau: MIT/Stanford là bậc học (Undergraduate/Graduate), Harvard/Coursera là độ khó (Introductory/Advanced) — không so được với nhau. Đã tách thành `academic_level` và `difficulty` ở Silver |
+| `topics` | Trùng khít **100%** với tên các chương mục trong `sections_json` — cùng một dữ liệu bị đếm hai lần |
+| `outcomes` | Vẫn giữ trong mediated schema nhưng không dùng làm feature: không cặp nguồn nào chia sẻ field này quá 24%, và MIT không công bố chuẩn đầu ra |
+
+Kết quả được sắp xếp giảm dần và lưu vào collection **Gold** `similarity_pairs` trong MongoDB, kèm snapshot JSON tại `data/raw/similarity_report.json`.
 
 ---
 
@@ -143,9 +175,9 @@ Kết quả so khớp được sắp xếp và lưu trữ tự động vào coll
 ├── config.py                 # Cấu hình kết nối MongoDB và thông số hệ thống
 ├── database.py               # Module kết nối MongoDB (PyMongo)
 ├── silver_integration.py     # Tầng 2: Ánh xạ LAV, Bronze -> Silver (integrated_data)
-├── storage.py                 # Trừu tượng lưu trữ theo layer (Bronze/Silver/Gold), hiện chỉ có MongoDB
-├── text_preprocessor.py      # Tầng 3: NLP làm sạch, loại stopwords, tokenization
-├── multilevel_similarity.py  # Tầng 4: Động cơ tính độ tương đồng 5 tiêu chí
+├── storage.py                # Đọc/ghi trọn một layer trong MongoDB
+├── text_preprocessor.py      # Tầng 3: làm sạch, loại stopwords, tokenization, corpus IDF
+├── multilevel_similarity.py  # Tầng 4: Động cơ tính độ tương đồng 3 tiêu chí
 ├── main.py                   # Entrypoint duy nhất: Bronze (crawl) -> Silver -> Gold
 ├── evaluation.py              # Tuning trọng số & ngưỡng: sample-pool / ablate / calibrate
 ├── docker-compose.yml        # Docker config khởi chạy MongoDB container

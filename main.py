@@ -4,22 +4,24 @@ import os
 import logging
 import time
 
-from config import DEFAULT_QUERIES, STANFORD_DEPARTMENTS, HARVARD_SUBJECTS, SOURCES, BRONZE_DB, GOLD_DB, GOLD_COLLECTION, GOLD_BACKEND
+from config import DEFAULT_QUERIES, STANFORD_DEPARTMENTS, HARVARD_SUBJECTS, SOURCES, SOURCE_LIMITS, BRONZE_DB, GOLD_DB, GOLD_COLLECTION
 from database import Database
 from crawlers.mit_ocw import MITOCWCrawler
 from crawlers.coursera import CourseraCrawler
 from crawlers.stanford import StanfordCrawler
 from crawlers.harvard import HarvardCrawler
 from silver_integration import SilverLayerBuilder
-from text_preprocessor import TextPreprocessor, build_corpus_idfs
+from text_preprocessor import TextPreprocessor, CorpusIDF
 from multilevel_similarity import MultiLevelSimilarityEngine
-from storage import get_storage
+from storage import LayerStorage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("main")
 
 
-def run_crawl(sources: list, limit: int) -> Database:
+def run_crawl(sources: list, limit: int = None) -> Database:
+    """limit=None uses the per-source values in SOURCE_LIMITS (balanced corpus);
+    an explicit --limit overrides them for every source."""
     logger.info(f"Initializing MongoDB connection (Bronze DB: '{BRONZE_DB}')...")
     db = Database(db_name=BRONZE_DB)
 
@@ -38,9 +40,11 @@ def run_crawl(sources: list, limit: int) -> Database:
             continue
 
         crawler_inst, targets = crawler_map[source.lower()]
-        logger.info(f"\n================ [Bronze] Running Raw Crawler: {crawler_inst.source_name.upper()} ================")
+        per_target = limit if limit is not None else SOURCE_LIMITS.get(source.lower(), 10)
+        logger.info(f"\n================ [Bronze] Running Raw Crawler: {crawler_inst.source_name.upper()} "
+                    f"({len(targets)} targets x {per_target}) ================")
         try:
-            crawler_inst.run(targets, limit_per_target=limit)
+            crawler_inst.run(targets, limit_per_target=per_target)
         except Exception as e:
             logger.error(f"Failed executing raw crawler '{source}': {e}", exc_info=True)
 
@@ -57,32 +61,13 @@ def run_crawl(sources: list, limit: int) -> Database:
     return db
 
 
-def save_and_export_results(gold_storage, pairwise_results: list, courses: list):
-    # Convenience JSON snapshot first: gold_storage.replace_all() below inserts
-    # these same dicts into Mongo, which mutates them in place with an ObjectId `_id`.
-    os.makedirs("data/raw", exist_ok=True)
-    report_file = "data/raw/similarity_report.json"
-    report_data = {
-        "total_courses_integrated": len(courses),
-        "total_similar_pairs_found": len(pairwise_results),
-        "top_similarity_pairs": pairwise_results
-    }
-    with open(report_file, "w", encoding="utf-8") as f:
-        json.dump(report_data, f, ensure_ascii=False, indent=2)
-    logger.info(f"Exported similarity report to '{report_file}'.")
-
-    # Gold layer of record: MongoDB collection `evaluation_data` (swap backend via GOLD_BACKEND/get_storage)
-    gold_storage.replace_all(pairwise_results)
-    logger.info(f"Saved {len(pairwise_results)} similarity pairs into Gold layer ('{GOLD_COLLECTION}', backend={GOLD_BACKEND}).")
-
-
-def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int) -> list:
+def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int, rebuild_idf: bool = False) -> list:
     logger.info("================ SILVER + GOLD ================")
 
     silver = SilverLayerBuilder(client=db.client)
     preprocessor = TextPreprocessor()
     similarity_engine = MultiLevelSimilarityEngine()
-    gold_storage = get_storage(db.client[GOLD_DB], GOLD_COLLECTION, backend=GOLD_BACKEND)
+    gold_storage = LayerStorage(db.client[GOLD_DB], GOLD_COLLECTION)
 
     logger.info("[Silver] Running LAV Data Integration into per-source Silver collections...")
     mat_count = silver.transform_and_materialize()
@@ -95,9 +80,8 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int) ->
         logger.warning("Fewer than 2 courses available for similarity evaluation.")
         return []
 
-    logger.info("Building IDF Term Weights across Course Corpus...")
-    corpus_idfs = build_corpus_idfs(preprocessor, courses)
-    logger.info(f"Computed IDF vocabulary size: {len(corpus_idfs)} words.")
+    corpus_idfs = CorpusIDF.load_or_build(preprocessor, courses, rebuild=rebuild_idf)
+    logger.info(f"Corpus IDF: {len(corpus_idfs)} words ({'rebuilt' if rebuild_idf else 'frozen'}).")
 
     logger.info("[Gold] Precomputing per-course features (tokenize once, not per pair)...")
     features = [similarity_engine.precompute(c) for c in courses]
@@ -127,18 +111,30 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int) ->
 
     logger.info(f"Retained top {len(pairwise_results)} course pairs (final_score >= {score_threshold}).")
 
-    save_and_export_results(gold_storage, pairwise_results, courses)
+    # JSON snapshot first: replace_all() below inserts these same dicts into Mongo,
+    # which mutates them in place with an ObjectId `_id`.
+    os.makedirs("data/raw", exist_ok=True)
+    with open("data/raw/similarity_report.json", "w", encoding="utf-8") as f:
+        json.dump({"total_courses_integrated": len(courses),
+                   "total_similar_pairs_found": len(pairwise_results),
+                   "top_similarity_pairs": pairwise_results}, f, ensure_ascii=False, indent=2)
+
+    gold_storage.replace_all(pairwise_results)
+    logger.info(f"[Gold] Saved {len(pairwise_results)} pairs to '{GOLD_COLLECTION}' + data/raw/similarity_report.json.")
     return pairwise_results
 
 
 def main():
     parser = argparse.ArgumentParser(description="Course Similarity Pipeline: Bronze (crawl) -> Silver (LAV integration) -> Gold (similarity evaluation)")
-    parser.add_argument("--limit", type=int, default=100, help="Maximum number of raw course records to fetch per query/department")
+    parser.add_argument("--limit", type=int, default=None, help="Override the per-source SOURCE_LIMITS with one value for every source")
     parser.add_argument("--sources", nargs="+", default=["mit", "coursera", "stanford", "harvard"], help="List of sources to crawl")
     parser.add_argument("--skip-crawl", action="store_true", help="Skip Bronze extraction, reuse raw_courses already in MongoDB")
     parser.add_argument("--crawl-only", action="store_true", help="Only run Bronze extraction, skip Silver/Gold")
     parser.add_argument("--score-threshold", type=float, default=0.15, help="Minimum final_score to keep a course pair in the Gold layer")
     parser.add_argument("--max-pairs", type=int, default=500, help="Maximum number of course pairs to keep in the Gold layer")
+    parser.add_argument("--rebuild-idf", action="store_true",
+                        help="Refreeze the corpus IDF from the current Silver layer. Rescores every pair, "
+                             "so any gold labels and calibrated threshold must be re-derived afterwards.")
     args = parser.parse_args()
 
     if not args.skip_crawl:
@@ -150,13 +146,8 @@ def main():
     if args.crawl_only:
         return
 
-    results = run_silver_and_gold(db, score_threshold=args.score_threshold, max_pairs=args.max_pairs)
-
-    print("\n================ TOP 5 MOST SIMILAR COURSE PAIRS ================")
-    for idx, pair in enumerate(results[:5], 1):
-        print(f"\n[{idx}] Score: {pair['final_score']} | Title Sim: {pair['sim_title']} | Desc Sim: {pair['sim_desc']} | Topic Sim: {pair['sim_topics']}")
-        print(f"    Course 1 ({pair['source_1']}): {pair['course_title_1']}")
-        print(f"    Course 2 ({pair['source_2']}): {pair['course_title_2']}")
+    run_silver_and_gold(db, score_threshold=args.score_threshold, max_pairs=args.max_pairs,
+                        rebuild_idf=args.rebuild_idf)
 
 
 if __name__ == "__main__":

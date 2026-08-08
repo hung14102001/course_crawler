@@ -8,6 +8,10 @@ from text_preprocessor import TextPreprocessor
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 class BaseCrawler(ABC):
+    # Seconds to wait between targets. Raise it per crawler for hosts that start
+    # degrading under sustained crawling (see CourseraCrawler).
+    target_delay = 1.5
+
     def __init__(self, source_name: str, db_instance):
         self.source_name = source_name
         self.db = db_instance
@@ -41,7 +45,7 @@ class BaseCrawler(ABC):
                 total_courses.extend(courses)
             except Exception as e:
                 self.logger.error(f"Error crawling '{target}' on {self.source_name}: {e}", exc_info=True)
-            time.sleep(1.5)
+            time.sleep(self.target_delay)
 
         if total_courses:
             saved_count = self.db.upsert_raw(total_courses)
