@@ -21,7 +21,8 @@ import random
 import logging
 
 import numpy as np
-from sklearn.metrics import average_precision_score, precision_recall_curve
+from sklearn.metrics import (average_precision_score, precision_recall_curve,
+                             confusion_matrix, f1_score)
 
 from silver_integration import SilverLayerBuilder
 from multilevel_similarity import MultiLevelSimilarityEngine, weighted_score, SIM_TO_WEIGHT
@@ -345,6 +346,55 @@ def _operating_points(y: np.ndarray, scores: np.ndarray) -> list:
     return out
 
 
+LABEL_NAMES = ["khác", "một phần", "trùng lặp"]
+
+
+def _class_cuts(labels: np.ndarray, scores: np.ndarray, steps: int = 60) -> tuple:
+    """The two cut points that split the score line into the three label bands.
+
+    Three ordinal labels need two cuts, not three: n classes have n-1 boundaries.
+    Both are swept together rather than solved as two separate binary problems,
+    because the pair has to be consistent - the lower cut decides what counts as
+    any overlap at all, the upper one what counts as a full duplicate, and a
+    cut chosen in isolation can land above the other.
+
+    Scored by macro-F1 so the middle band, which is the smallest and the hardest,
+    counts as much as the two easy ends.
+    """
+    lo, hi = float(scores.min()), float(scores.max())
+    candidates = np.linspace(lo, hi, steps)
+    best = (-1.0, lo, hi)
+    for i, t1 in enumerate(candidates):
+        for t2 in candidates[i + 1:]:
+            score = f1_score(labels, np.digitize(scores, [t1, t2]), average="macro", zero_division=0)
+            if score > best[0]:
+                best = (score, float(t1), float(t2))
+    return best[1], best[2], best[0]
+
+
+def _report_classes(rows: list, weights: dict, title: str):
+    """Three-band cuts plus the confusion matrix they produce."""
+    labels = np.array([r["label"] for r in rows])
+    scores = _scores(rows, weights)
+    if len(set(labels)) < 3:
+        return
+
+    t1, t2, macro = _class_cuts(labels, scores)
+    pred = np.digitize(scores, [t1, t2])
+    cm = confusion_matrix(labels, pred, labels=[0, 1, 2])
+
+    logger.info("\n=== Three-band cuts, weights %.2f/%.2f/%.2f (%s) ===",
+                weights[WEIGHT_KEYS[0]], weights[WEIGHT_KEYS[1]], weights[WEIGHT_KEYS[2]], title)
+    logger.info("  t1=%.3f (khác | một phần), t2=%.3f (một phần | trùng lặp)", t1, t2)
+    logger.info("  macro-F1 %.3f, exact %.3f", macro, float((pred == labels).mean()))
+    logger.info("  %-12s %8s %8s %8s | %6s", "thật \\ đoán", *LABEL_NAMES, "tổng")
+    for i, row in enumerate(cm):
+        logger.info("  %-12s %8d %8d %8d | %6d", LABEL_NAMES[i], *row, row.sum())
+    # Two-band errors are the ones that matter: calling unrelated courses duplicates,
+    # or missing a duplicate entirely. Adjacent confusions are a degree, not a mistake.
+    logger.info("  lệch 2 bậc (0<->2): %d/%d", cm[0][2] + cm[2][0], cm.sum())
+
+
 def _report(rows: list, title: str, current: dict, top_n: int = 10):
     y_strict = np.array([r["label"] == 2 for r in rows], dtype=int)
     y_loose = np.array([r["label"] >= 1 for r in rows], dtype=int)
@@ -393,6 +443,12 @@ def _report(rows: list, title: str, current: dict, top_n: int = 10):
                 logger.info("  %-20s %10s", rule, "unreachable")
             else:
                 logger.info("  %-20s %10.4f %8.3f %8.3f %8.3f", rule, t, p, r, f)
+
+    # Reported for both weight sets: AP measures ranking, macro-F1 measures whether
+    # the three bands actually separate, and the two do not have to agree.
+    _report_classes(rows, best, "best by AP_loose")
+    if best != current:
+        _report_classes(rows, current, "in use")
 
 
 def ablate(path: str = GOLD_CSV):
@@ -446,6 +502,13 @@ def _self_check():
     points = dict((name, t) for name, t, *_ in _operating_points(y_loose, s))
     assert points["recall >= 0.80"] <= points["precision >= 0.80"], points
     assert _ap(np.zeros(5, dtype=int), s) is None
+
+    # Three labels need two cuts, and the lower one must stay below the upper.
+    clean = np.array([0, 0, 1, 1, 2, 2])
+    sep = np.array([0.05, 0.10, 0.40, 0.45, 0.85, 0.90])
+    t1, t2, macro = _class_cuts(clean, sep)
+    assert t1 < t2 and macro == 1.0, (t1, t2, macro)
+    assert list(np.digitize(sep, [t1, t2])) == list(clean)
 
     print("evaluation self-check passed")
 
