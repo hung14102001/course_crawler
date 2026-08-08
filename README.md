@@ -157,7 +157,7 @@ Kết quả sắp xếp giảm dần, lưu vào collection **Gold** `similarity_
 ├── text_preprocessor.py      # Tầng 3: làm sạch, loại stopwords, tokenization, corpus IDF
 ├── multilevel_similarity.py  # Tầng 4: Động cơ tính độ tương đồng 3 tiêu chí
 ├── main.py                   # Entrypoint duy nhất: Bronze (crawl) -> Silver -> Gold
-├── evaluation.py              # Tuning trọng số & ngưỡng: sample-pool / ablate / calibrate
+├── evaluation.py             # Tuning trọng số & ngưỡng: sample-pool / ablate
 ├── docker-compose.yml        # Docker config khởi chạy MongoDB container
 └── requirements.txt          # Danh sách thư viện Python phụ thuộc
 ```
@@ -199,22 +199,35 @@ Sau khi chạy `main.py` (không có `--crawl-only`):
 
 ## 🎯 Tuning trọng số & Ngưỡng đối sánh (evaluation.py)
 
-`main.py` mặc định dùng ngưỡng `0.15` — số tạm để chạy thử, chưa có cơ sở. Quy trình tune bằng dữ liệu:
+`main.py` mặc định dùng ngưỡng `0.15` — số tạm, chưa có cơ sở. Hai lệnh để thay bằng quyết định có dữ liệu:
 
 ```bash
-# 1. Lấy mẫu cặp course để gán nhãn tay
-python evaluation.py --sample-pool --n 200
-# -> điền cột `label` trong data/gold_labels.csv. Chạy lại không mất nhãn đã điền.
+# 1. Sinh 180 cặp đáng gán nhãn -> data/gold_labels.csv
+python evaluation.py --sample-pool
 
-# 2. So sánh các bộ trọng số (mặc định, bỏ từng feature, uniform, ...)
+# 2. Điền cột `label`: 0 = khác, 1 = trùng một phần, 2 = trùng lặp
+#    Rubric + ví dụ: data/LABELING.md. Chạy lại --sample-pool không mất nhãn đã điền.
+
+# 3. Quét toàn bộ không gian trọng số + đọc ngưỡng từ đường PR
 python evaluation.py --ablate
-# -> xếp hạng theo Average Precision. "drop_w_X" > "default" nghĩa là feature X gây nhiễu.
-
-# 3. Ngưỡng từ phân bố null (cặp khác nguồn ngẫu nhiên)
-python evaluation.py --calibrate --alpha 0.001
 ```
 
-> Thiết kế nhãn, cách lấy mẫu, metric và các quyết định đang treo: xem [Trace](#-trace-nhật-ký-hiệu-chỉnh-evaluation).
+`--ablate` chạy được từ **30 nhãn** trở lên, không cần điền hết 180 mới xem được kết quả.
+
+**Lấy mẫu 2 tầng** (`sample_pool`):
+
+| Tầng | n | Vai trò |
+|---|---|---|
+| `top` | 120 | 120 cặp điểm cao nhất — trải từ ~0.97 xuống ~0.35, đúng vùng đặt ngưỡng. Cho tín hiệu **precision** |
+| `seed` | 60 | Cặp **chéo nguồn** chung ≥1 token `title_norm` có `idf ≥ p75`. Cho tín hiệu **recall** — đây là những cặp trùng thật mà công thức hiện tại có thể đang xếp thấp |
+
+Chỉ lấy tầng `top` thì gold set chỉ đo được những gì công thức **đã** xếp cao, mù hoàn toàn với thứ nó bỏ sót.
+
+**Quét trọng số** (`--ablate`): chỉ có 3 trọng số ràng buộc tổng = 1, nên quét thẳng toàn bộ simplex với bước 0.05 → 231 tổ hợp, chạy trong một giây. Không cần danh sách config viết tay — `uniform`, `desc_heavy`, `drop_w_title`... đều là điểm trên lưới này.
+
+**Ngưỡng**: đọc từ đường Precision-Recall của bộ trọng số tốt nhất, báo cáo 3 điểm vận hành kèm **tiêu chí phát biểu rõ ràng** (`precision >= 0.80` / `max F1` / `recall >= 0.80`) thay vì một con số trần trụi.
+
+Mọi bảng in **hai lần**: toàn bộ, và chỉ cặp chéo nguồn — đề bài là trùng lặp giữa các nguồn khác nhau, còn cặp nội bộ cùng trường phần lớn là môn nối tiếp và dễ hơn hẳn, để chung sẽ thổi phồng mọi con số.
 
 ---
 
@@ -301,11 +314,26 @@ Kết quả sau khi sửa — top cặp chéo nguồn có syllabus trở nên h�
                                [mit]      Calculus Revisited: Multivariable Calculus
 ```
 
-### Đang treo
+### T5 — Harness tuning tối giản
 
-- **Nhãn 3 lớp chưa implement.** Đã thống nhất gán nhãn ordinal `0` khác / `1` trùng một phần / `2` trùng lặp, nhưng `evaluation.py` vẫn nhị phân: `ablate()` chỉ nhận `"0"/"1"` và **bỏ im lặng** dòng nhãn `2`; `_average_precision()` cộng nhãn nên `2` thành 2 positive; `_best_f1()` so `l == 1` nên `2` bị tính là negative.
-- **Metric ordinal**: chưa có nDCG, Spearman, hai chế độ strict (`label==2`) / loose (`label>=1`), bootstrap CI, train/test split (hiện chọn cả trọng số lẫn ngưỡng trên cùng tập nhãn → overfit).
-- **Sampling**: vẫn 10 bucket đều theo score, sẽ ra gần như toàn nhãn 0. Cần 4 tầng (top-K / dải giữa / random / seeded positives) và ghi `stratum` + xác suất chọn.
-- **`--calibrate` có giả định sai**: lấy cặp chéo nguồn làm phân bố null, nhưng đó chính là nơi trùng lặp thật nằm.
-- **Cặp nội bộ một trường chiếm hết đầu bảng**: `CHEM 141`/`CHEM 143`, `MATH 19ACE`/`20ACE` — môn nối tiếp, không phải trùng lặp. Rubric gán nhãn phải xử lý (nhãn `1`, không phải `2`).
-- **Levenshtein ở `sim_title`**: cùng bệnh với (f), chưa đổi.
+`evaluation.py` viết lại quanh đúng hai câu hỏi cần trả lời — *trọng số nào* và *ngưỡng bao nhiêu* — bỏ mọi thứ không đổi được quyết định.
+
+| Bỏ | Thay bằng |
+|---|---|
+| Danh sách config viết tay | Quét lưới 231 tổ hợp — trả lời "trên toàn không gian" thay vì "trong 8 cái tôi thử" |
+| `_average_precision`, `_best_f1` tự chế | `sklearn.metrics` (đã có sẵn trong `requirements.txt`) |
+| `--calibrate` | Ngưỡng từ đường PR. Giả định cũ sai: nó lấy cặp chéo nguồn làm phân bố null, mà đó chính là nơi trùng lặp thật nằm |
+| Tầng `mid`, `random` | 60 cặp ngẫu nhiên trong 822k gần như chắc chắn là 60 nhãn `0` — tốn công gán, không thêm thông tin |
+| nhãn nhị phân | nhãn ordinal `0`/`1`/`2`, nhị phân hóa hai chế độ `strict` (`==2`) và `loose` (`>=1`) |
+
+Chống overfit **bằng cách đọc bảng, không bằng code**: 231 tổ hợp trên 180 nhãn thì argmax chắc chắn overfit, nên output in sẵn lời nhắc đọc **vùng đỉnh** rồi chọn số tròn trong đó. Rẻ hơn cross-validation và vẫn phát biểu được lập luận.
+
+`--ablate` **tính lại** `sim_*` từ Silver theo `course_id` thay vì đọc cột trong CSV — công thức đã đổi hai lần, tune trên số đóng băng lúc lấy mẫu là tune công thức cũ. Có cảnh báo khi lệch.
+
+### Giới hạn đã biết
+
+- **Toàn bộ số liệu là in-sample**: trọng số và ngưỡng đọc trên cùng tập nhãn, chưa tách train/test. Đủ để **biện minh một lựa chọn**, không đủ để công bố như số hiệu năng. Thêm `StratifiedKFold` là ~5 dòng khi cần.
+- **Không hiệu chỉnh inverse-propensity**: lấy mẫu phân tầng nên P/R tuyệt đối không ngoại suy ra toàn corpus. AP dùng để **so tương đối giữa các bộ trọng số** — hợp lệ. Cột `sample_prob` vẫn ghi sẵn để sau này làm được.
+- **Một người gán nhãn**, không có số đo độ nhất quán (kappa).
+- Chưa có: nDCG, Spearman, P@10, bootstrap CI. Mỗi cái 2–5 dòng dùng hàm sklearn/scipy có sẵn, gắn sau không phải sửa cấu trúc.
+- **Levenshtein ở `sim_title`** vẫn còn — cùng bệnh với lỗi (f) ở T4, chưa đổi.

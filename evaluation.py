@@ -1,31 +1,27 @@
-"""Evaluation harness: gold-label sampling, weight/feature ablation, threshold calibration.
+"""Gold-label sampling and weight/threshold tuning.
 
-Without ground truth, "trọng số nào đúng" and "ngưỡng bao nhiêu" are guesses. This
-module makes both decisions from data:
+Weights and a score threshold picked by hand are guesses. This module turns both
+into decisions backed by labelled data:
 
-1. --sample-pool   Sample course pairs spread across the whole score range (not just
-                    the top) into data/gold_labels.csv for manual 1/0 labeling.
-                    Re-running preserves labels already filled in.
-2. --ablate        Given filled labels, score several weight configurations (default,
-                    each feature dropped, uniform, alternate emphasis) by Average
-                    Precision - tells you which weights (or dropped feature) rank
-                    true duplicates highest.
-3. --calibrate     Build a null distribution from a large random sample of cross-source
-                    pairs (courses across MIT/Stanford/Harvard/Coursera are overwhelmingly
-                    NOT duplicates), take the (1-alpha) percentile as the operating
-                    threshold - a statistically grounded number instead of a picked one.
+1. --sample-pool  Draw course pairs worth labelling into data/gold_labels.csv,
+                  then label the `label` column by hand (see data/LABELING.md).
+2. --ablate       Sweep the whole weight simplex against those labels, report
+                  where Average Precision peaks, and read a threshold off the
+                  precision-recall curve of the best weights.
 
 Usage:
-    python evaluation.py --sample-pool --n 200
-    # ... fill the `label` column in data/gold_labels.csv (1=duplicate, 0=not) ...
+    python evaluation.py --sample-pool
+    # ... fill the `label` column: 0 = different, 1 = partial overlap, 2 = duplicate
     python evaluation.py --ablate
-    python evaluation.py --calibrate --alpha 0.001
 """
 import argparse
 import csv
 import os
 import random
 import logging
+
+import numpy as np
+from sklearn.metrics import average_precision_score, precision_recall_curve
 
 from silver_integration import SilverLayerBuilder
 from multilevel_similarity import MultiLevelSimilarityEngine, weighted_score, SIM_TO_WEIGHT
@@ -37,217 +33,384 @@ logger = logging.getLogger("evaluation")
 GOLD_CSV = "data/gold_labels.csv"
 SIM_FIELDS = list(SIM_TO_WEIGHT)
 WEIGHT_KEYS = list(SIM_TO_WEIGHT.values())
+VALID_LABELS = {"0", "1", "2"}
+MIN_LABELS = 30
 
+# Weight grid resolution. 0.05 over three weights summing to 1 is 231 points -
+# fine enough to locate the peak, coarse enough that the table stays readable.
+GRID_STEP = 20  # 1 / 0.05
+
+CSV_COLUMNS = [
+    "course_id_1", "title_1", "source_1",
+    "course_id_2", "title_2", "source_2",
+    "stratum", "sample_prob",
+    *SIM_FIELDS, "final_score",
+    "label", "note",
+]
+
+
+# --------------------------------------------------------------------------- #
+# Sampling
+# --------------------------------------------------------------------------- #
 
 def _load_courses_and_features():
-    silver = SilverLayerBuilder()
-    courses = silver.fetch_all_mediated_courses()
+    courses = SilverLayerBuilder().fetch_all_mediated_courses()
     engine = MultiLevelSimilarityEngine()
+    corpus_idfs = CorpusIDF.load_or_build(TextPreprocessor(), courses)
     features = [engine.precompute(c) for c in courses]
-    return courses, engine, features
+    return courses, engine, features, corpus_idfs
+
+
+def _seed_candidates(courses: list, features: list, corpus_idfs, max_per_token: int = 40) -> list:
+    """Cross-source pairs whose titles share a distinctive word.
+
+    The top-scoring pairs alone would only ever show what the current weights
+    already rank highly, so a gold set built from them measures precision and is
+    blind to what the formula misses. These are pairs a human would call worth
+    checking - "Machine Learning" at MIT and at Coursera - regardless of where the
+    formula puts them, which is the only recall signal in the set.
+
+    High-IDF tokens only: two courses sharing "introduction" are not candidates,
+    two sharing "thermodynamics" are.
+    """
+    title_idfs = [corpus_idfs[t] for f in features for t in f["title_tokens"]]
+    if not title_idfs:
+        return []
+    cutoff = float(np.percentile(title_idfs, 75))
+
+    by_token = {}
+    for idx, f in enumerate(features):
+        for tok in f["title_tokens"]:
+            if corpus_idfs[tok] >= cutoff:
+                by_token.setdefault(tok, []).append(idx)
+
+    pairs = set()
+    for tok, idxs in by_token.items():
+        # A "distinctive" word shared by dozens of courses is a subject area, not a
+        # course identity; those pairs are handled by the top stratum.
+        if len(idxs) > max_per_token:
+            continue
+        for a in range(len(idxs)):
+            for b in range(a + 1, len(idxs)):
+                i, j = idxs[a], idxs[b]
+                if courses[i].get("source") != courses[j].get("source"):
+                    pairs.add((min(i, j), max(i, j)))
+    return sorted(pairs)
 
 
 def _existing_labels(path: str) -> dict:
-    """pair key -> label, so re-sampling doesn't wipe out manual work already done."""
-    labels = {}
+    """(id1, id2) -> (label, note), so re-sampling never discards labelling work."""
+    done = {}
     if not os.path.exists(path):
-        return labels
+        return done
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row.get("label", "").strip() != "":
-                labels[(row["course_id_1"], row["course_id_2"])] = row["label"]
-    return labels
+            if (row.get("label") or "").strip():
+                done[(row["course_id_1"], row["course_id_2"])] = (row["label"].strip(),
+                                                                  (row.get("note") or "").strip())
+    return done
 
 
-def sample_pool(n: int = 200):
-    """Stratified sample across the full score distribution, plus the label file
-    keeps any labels already filled in on re-run (pooling, not overwriting)."""
-    courses, engine, features = _load_courses_and_features()
-    corpus_idfs = CorpusIDF.load_or_build(TextPreprocessor(), courses)
+def sample_pool(n_top: int = 120, n_seed: int = 60, seed: int = 0):
+    random.seed(seed)
+    courses, engine, features, corpus_idfs = _load_courses_and_features()
 
-    logger.info(f"Scoring all pairs for {len(courses)} courses to build the sampling pool...")
-    n_docs = len(features)
-    scored = []  # (i, j, final_score)
-    for i in range(n_docs):
-        for j in range(i + 1, n_docs):
-            score = engine.evaluate_pair(features[i], features[j], corpus_idfs)["final_score"]
-            scored.append((i, j, score))
-    scored.sort(key=lambda x: x[2])
-    logger.info(f"Scored {len(scored)} pairs. Score range: {scored[0][2]:.4f} .. {scored[-1][2]:.4f}")
+    logger.info(f"Scoring all pairs over {len(courses)} courses...")
+    scored = []
+    for i in range(len(features)):
+        for j in range(i + 1, len(features)):
+            scored.append((engine.evaluate_pair(features[i], features[j], corpus_idfs)["final_score"], i, j))
+    scored.sort(reverse=True)
+    logger.info(f"Scored {len(scored)} pairs (max {scored[0][0]:.4f}, min {scored[-1][0]:.4f}).")
 
-    # Stratified sample: split into 10 score buckets, draw evenly from each so the
-    # gold set covers the whole range, not just the obvious high-score duplicates.
-    n_buckets = 10
-    bucket_size = len(scored) // n_buckets
-    per_bucket = max(1, n // n_buckets)
-    sampled_idx = []
-    for b in range(n_buckets):
-        start = b * bucket_size
-        end = (b + 1) * bucket_size if b < n_buckets - 1 else len(scored)
-        bucket = scored[start:end]
-        sampled_idx.extend(random.sample(bucket, min(per_bucket, len(bucket))))
+    # `top` spans the decision region - where a threshold would actually sit.
+    taken = set()
+    drawn = []
+    for score, i, j in scored[:n_top]:
+        taken.add((i, j))
+        drawn.append((i, j, "top", 1.0))
 
-    existing = _existing_labels(GOLD_CSV)
-    os.makedirs("data", exist_ok=True)
+    candidates = [p for p in _seed_candidates(courses, features, corpus_idfs) if p not in taken]
+    logger.info(f"Seed stratum: {len(candidates)} cross-source candidates sharing a distinctive title word.")
+    picked = random.sample(candidates, min(n_seed, len(candidates)))
+    prob = len(picked) / len(candidates) if candidates else 0.0
+    drawn.extend((i, j, "seed", round(prob, 6)) for i, j in picked)
+
+    done = _existing_labels(GOLD_CSV)
     rows = []
-    for i, j, _ in sampled_idx:
+    for i, j, stratum, prob in drawn:
         res = engine.evaluate_pair(features[i], features[j], corpus_idfs)
-        key = (str(res["course_id_1"]), str(res["course_id_2"]))
-        row = {
+        label, note = done.get((str(res["course_id_1"]), str(res["course_id_2"])), ("", ""))
+        rows.append({
             "course_id_1": res["course_id_1"], "title_1": res["course_title_1"], "source_1": res["source_1"],
             "course_id_2": res["course_id_2"], "title_2": res["course_title_2"], "source_2": res["source_2"],
+            "stratum": stratum, "sample_prob": prob,
             **{k: res[k] for k in SIM_FIELDS},
             "final_score": res["final_score"],
-            "label": existing.get(key, ""),
-        }
-        rows.append(row)
+            "label": label, "note": note,
+        })
 
+    os.makedirs("data", exist_ok=True)
     with open(GOLD_CSV, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
 
-    n_labeled = sum(1 for r in rows if r["label"] != "")
-    logger.info(f"Wrote {len(rows)} sampled pairs to '{GOLD_CSV}' ({n_labeled} already labeled from before).")
-    logger.info("Fill the 'label' column by hand: 1 = same course content, 0 = not. Then run --ablate.")
+    n_done = sum(1 for r in rows if r["label"])
+    logger.info(f"Wrote {len(rows)} pairs to '{GOLD_CSV}' ({n_done} already labelled).")
+    logger.info("Label the `label` column: 0 = different, 1 = partial overlap, 2 = duplicate.")
+    logger.info("Rubric and worked examples: data/LABELING.md. Then run --ablate.")
 
 
-def _average_precision(labels_sorted_desc: list) -> float:
-    total_pos = sum(labels_sorted_desc)
-    if total_pos == 0:
-        return 0.0
-    hits, sum_prec = 0, 0.0
-    for i, l in enumerate(labels_sorted_desc, 1):
-        if l:
-            hits += 1
-            sum_prec += hits / i
-    return sum_prec / total_pos
+# --------------------------------------------------------------------------- #
+# Loading labels
+# --------------------------------------------------------------------------- #
+
+def _parse_label_rows(raw_rows: list) -> list:
+    """Keep the labelled rows, complaining about anything outside {0,1,2}.
+
+    A row labelled with something else used to be dropped in silence, which hides
+    a typo in the one column the whole evaluation rests on.
+    """
+    rows, rejected = [], []
+    for n, r in enumerate(raw_rows, start=2):  # +2: header is line 1
+        label = (r.get("label") or "").strip()
+        if not label:
+            continue
+        if label not in VALID_LABELS:
+            rejected.append((n, label))
+            continue
+        rows.append({**r, "label": int(label)})
+    if rejected:
+        logger.warning(f"Ignored {len(rejected)} row(s) with a label outside {{0,1,2}}: "
+                       + ", ".join(f"line {n}={v!r}" for n, v in rejected[:10]))
+    return rows
 
 
-def _best_f1(pairs: list) -> tuple:
-    """pairs: list of (score, label). Sweep every observed score as threshold."""
-    best_f1, best_thresh = 0.0, 0.0
-    thresholds = sorted(set(s for s, _ in pairs), reverse=True)
-    for t in thresholds:
-        tp = sum(1 for s, l in pairs if s >= t and l == 1)
-        fp = sum(1 for s, l in pairs if s >= t and l == 0)
-        fn = sum(1 for s, l in pairs if s < t and l == 1)
-        precision = tp / (tp + fp) if (tp + fp) else 0.0
-        recall = tp / (tp + fn) if (tp + fn) else 0.0
-        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
-        if f1 > best_f1:
-            best_f1, best_thresh = f1, t
-    return best_f1, best_thresh
+def _load_labeled_rows(path: str = GOLD_CSV) -> list:
+    """Labelled rows with their similarities recomputed from Silver.
+
+    The sim_* columns in the CSV are a snapshot taken when the pair was sampled,
+    kept there so whoever labels can see why a pair surfaced. They are NOT what
+    gets scored: the formula changes between sampling and tuning, and tuning the
+    weights against stale feature values would be tuning yesterday's formula.
+    """
+    if not os.path.exists(path):
+        raise SystemExit(f"'{path}' not found. Run --sample-pool first, then label the `label` column.")
+
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = _parse_label_rows(list(csv.DictReader(f)))
+    if len(rows) < MIN_LABELS:
+        raise SystemExit(f"Only {len(rows)} labelled rows in '{path}'; need at least {MIN_LABELS}.")
+
+    courses, engine, features, corpus_idfs = _load_courses_and_features()
+    by_id = {str(c.get("id")): k for k, c in enumerate(courses)}
+
+    drifted, missing = 0, 0
+    for r in rows:
+        i, j = by_id.get(r["course_id_1"]), by_id.get(r["course_id_2"])
+        if i is None or j is None:
+            missing += 1
+            r["_sims"] = None
+            continue
+        res = engine.evaluate_pair(features[i], features[j], corpus_idfs)
+        r["_sims"] = {k: res[k] for k in SIM_FIELDS}
+        snapshot = {k: (float(r[k]) if (r.get(k) or "").strip() else None) for k in SIM_FIELDS}
+        if snapshot != r["_sims"]:
+            drifted += 1
+
+    rows = [r for r in rows if r["_sims"] is not None]
+    if missing:
+        logger.warning(f"Dropped {missing} row(s) whose course id is no longer in Silver.")
+    if drifted:
+        logger.warning(f"{drifted}/{len(rows)} pairs score differently than the CSV snapshot "
+                       f"(the formula changed since sampling). Using the recomputed values.")
+
+    n2 = sum(1 for r in rows if r["label"] == 2)
+    n1 = sum(1 for r in rows if r["label"] == 1)
+    logger.info(f"Loaded {len(rows)} labelled pairs: {n2} duplicate, {n1} partial, "
+                f"{len(rows) - n1 - n2} different.")
+    return rows
 
 
-def ablate():
-    if not os.path.exists(GOLD_CSV):
-        logger.error(f"'{GOLD_CSV}' not found. Run --sample-pool first, then fill the label column.")
+# --------------------------------------------------------------------------- #
+# Tuning
+# --------------------------------------------------------------------------- #
+
+def _weight_grid(step: int = GRID_STEP) -> list:
+    """Every weight triple on the simplex, in 1/step increments.
+
+    Replaces a hand-written list of named configurations. With only three weights
+    the whole space fits in a fraction of a second, so there is no reason to guess
+    which combinations are worth trying - and "uniform", "desc_heavy" and each
+    "drop feature X" are just points on this grid anyway.
+    """
+    return [{WEIGHT_KEYS[0]: a / step, WEIGHT_KEYS[1]: b / step, WEIGHT_KEYS[2]: (step - a - b) / step}
+            for a in range(step + 1) for b in range(step + 1 - a)]
+
+
+def _scores(rows: list, weights: dict) -> np.ndarray:
+    return np.array([weighted_score(r["_sims"], weights) for r in rows])
+
+
+def _ap(y: np.ndarray, scores: np.ndarray):
+    """Average precision, or None when the subset holds no positive to find."""
+    return float(average_precision_score(y, scores)) if y.sum() else None
+
+
+def _operating_points(y: np.ndarray, scores: np.ndarray) -> list:
+    """Three thresholds, each named by the rule that produced it.
+
+    A threshold is only defensible if the rule behind it is stated, so these are
+    reported as "the lowest cut where precision still holds at 0.80" rather than
+    as a bare number.
+    """
+    precision, recall, thresholds = precision_recall_curve(y, scores)
+    # precision_recall_curve appends a (1, 0) point that has no threshold.
+    precision, recall = precision[:-1], recall[:-1]
+    if not len(thresholds):
+        return []
+
+    f1 = np.divide(2 * precision * recall, precision + recall,
+                   out=np.zeros_like(precision), where=(precision + recall) > 0)
+
+    out = []
+    for name, mask in (("precision >= 0.80", precision >= 0.80),
+                       ("recall >= 0.80", recall >= 0.80)):
+        if mask.any():
+            # Lowest qualifying threshold: the most permissive cut that still obeys the rule.
+            k = int(np.flatnonzero(mask)[np.argmin(thresholds[mask])])
+            out.append((name, thresholds[k], precision[k], recall[k], f1[k]))
+        else:
+            out.append((name, None, None, None, None))
+    k = int(np.argmax(f1))
+    out.insert(1, ("max F1", thresholds[k], precision[k], recall[k], f1[k]))
+    return out
+
+
+def _report(rows: list, title: str, current: dict, top_n: int = 10):
+    y_strict = np.array([r["label"] == 2 for r in rows], dtype=int)
+    y_loose = np.array([r["label"] >= 1 for r in rows], dtype=int)
+
+    logger.info("\n%s (n=%d, %d duplicate, %d partial-or-duplicate)",
+                title, len(rows), y_strict.sum(), y_loose.sum())
+    if not y_loose.sum():
+        logger.info("  no positive labels here - nothing to tune against.")
         return
 
-    rows = []
-    with open(GOLD_CSV, newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["label"].strip() in ("0", "1"):
-                r["label"] = int(r["label"])
-                # Blank = feature not comparable for this pair (see weighted_score),
-                # which must stay None rather than collapse to 0.0.
-                for k in SIM_FIELDS:
-                    r[k] = float(r[k]) if r[k].strip() != "" else None
-                rows.append(r)
+    ranked = []
+    for w in _weight_grid():
+        s = _scores(rows, w)
+        loose = _ap(y_loose, s)
+        if loose is not None:
+            ranked.append((loose, _ap(y_strict, s), w))
+    ranked.sort(key=lambda x: x[0], reverse=True)
 
-    if len(rows) < 10:
-        logger.error(f"Only {len(rows)} labeled rows in '{GOLD_CSV}' - label more before ablating (need a real sample).")
-        return
+    header = f"  {'title':>6} {'desc':>6} {'syll':>6} | {'AP_loose':>9} {'AP_strict':>10}"
+    logger.info("\n=== Weights: %d grid points, best %d by AP_loose ===\n%s", len(ranked), top_n, header)
+    for loose, strict, w in ranked[:top_n]:
+        logger.info("  %6.2f %6.2f %6.2f | %9.4f %10s",
+                    w[WEIGHT_KEYS[0]], w[WEIGHT_KEYS[1]], w[WEIGHT_KEYS[2]],
+                    loose, f"{strict:.4f}" if strict is not None else "-")
 
-    n_pos = sum(r["label"] for r in rows)
-    logger.info(f"Loaded {len(rows)} labeled pairs ({n_pos} positive, {len(rows) - n_pos} negative).")
+    rank = next((k for k, (_, _, w) in enumerate(ranked, 1) if w == current), None)
+    cur = next(((l, s) for l, s, w in ranked if w == current), None)
+    if cur:
+        logger.info("  ---\n  %6.2f %6.2f %6.2f | %9.4f %10s   <- in use (rank %d/%d)",
+                    current[WEIGHT_KEYS[0]], current[WEIGHT_KEYS[1]], current[WEIGHT_KEYS[2]],
+                    cur[0], f"{cur[1]:.4f}" if cur[1] is not None else "-", rank, len(ranked))
 
-    default_weights = MultiLevelSimilarityEngine().weights
-    configs = {"default": dict(default_weights)}
+    logger.info("\n  Differences under ~0.02 AP are noise at this sample size. Read the plateau,")
+    logger.info("  not the argmax, and take round numbers from inside it.")
 
-    # Drop each feature: zero its weight, renormalize the rest to sum to 1.
-    for key in WEIGHT_KEYS:
-        cfg = {k: v for k, v in default_weights.items() if k != key}
-        remaining_sum = sum(cfg.values())
-        configs[f"drop_{key}"] = {**{k: v / remaining_sum for k, v in cfg.items()}, key: 0.0}
-
-    configs["uniform"] = {k: 1.0 / len(WEIGHT_KEYS) for k in WEIGHT_KEYS}
-    configs["desc_heavy"] = {"w_title": 0.20, "w_desc": 0.65, "w_syllabus": 0.15}
-    configs["title_heavy"] = {"w_title": 0.55, "w_desc": 0.30, "w_syllabus": 0.15}
-
-    results = []
-    for name, weights in configs.items():
-        scored = []
-        for r in rows:
-            scored.append((weighted_score(r, weights), r["label"]))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        ap = _average_precision([l for _, l in scored])
-        f1, thresh = _best_f1(scored)
-        results.append((name, ap, f1, thresh))
-
-    results.sort(key=lambda x: x[1], reverse=True)
-    logger.info("\n%-16s %8s %8s %10s", "config", "AP", "best_F1", "@threshold")
-    for name, ap, f1, thresh in results:
-        logger.info("%-16s %8.4f %8.4f %10.4f", name, ap, f1, thresh)
-
-    logger.info("\nHigher AP = weights rank true duplicates above non-duplicates better.")
-    logger.info("If 'drop_X' beats 'default', feature X is adding noise, not signal - consider removing it.")
+    best = ranked[0][2]
+    s = _scores(rows, best)
+    for name, y in (("duplicate only (label==2)", y_strict), ("any overlap (label>=1)", y_loose)):
+        if not y.sum():
+            continue
+        logger.info("\n=== Threshold on best weights %.2f/%.2f/%.2f, target: %s ===",
+                    best[WEIGHT_KEYS[0]], best[WEIGHT_KEYS[1]], best[WEIGHT_KEYS[2]], name)
+        logger.info("  %-20s %10s %8s %8s %8s", "rule", "threshold", "P", "R", "F1")
+        for rule, t, p, r, f in _operating_points(y, s):
+            if t is None:
+                logger.info("  %-20s %10s", rule, "unreachable")
+            else:
+                logger.info("  %-20s %10.4f %8.3f %8.3f %8.3f", rule, t, p, r, f)
 
 
-def calibrate(alpha: float = 0.001, n_samples: int = 50000):
-    """Null distribution from random cross-source pairs (courses from different
-    sources/departments are overwhelmingly non-duplicates) -> threshold = (1-alpha)
-    percentile of that distribution, not a hand-picked number."""
-    courses, engine, features = _load_courses_and_features()
-    corpus_idfs = CorpusIDF.load_or_build(TextPreprocessor(), courses)
+def ablate(path: str = GOLD_CSV):
+    rows = _load_labeled_rows(path)
+    current = MultiLevelSimilarityEngine().weights
 
-    by_source = {}
-    for idx, c in enumerate(courses):
-        by_source.setdefault(c.get("source"), []).append(idx)
-    sources = list(by_source.keys())
-    if len(sources) < 2:
-        logger.error("Need at least 2 sources to build a cross-source null distribution.")
-        return
+    _report(rows, "ALL PAIRS", current)
 
-    logger.info(f"Sampling {n_samples} random cross-source pairs for the null distribution...")
-    null_scores = []
-    for _ in range(n_samples):
-        s1, s2 = random.sample(sources, 2)
-        i = random.choice(by_source[s1])
-        j = random.choice(by_source[s2])
-        score = engine.evaluate_pair(features[i], features[j], corpus_idfs)["final_score"]
-        null_scores.append(score)
+    cross = [r for r in rows if r["source_1"] != r["source_2"]]
+    if cross and len(cross) != len(rows):
+        # The brief is overlap between institutions. Same-source pairs are mostly
+        # course sequences (Calculus I / II) and are far easier, so leaving them in
+        # flatters every number here.
+        _report(cross, "CROSS-SOURCE PAIRS ONLY", current)
 
-    null_scores.sort()
-    idx = int(len(null_scores) * (1 - alpha))
-    threshold = null_scores[min(idx, len(null_scores) - 1)]
+    logger.info("\nBoth tables are in-sample: the weights and the threshold are read off the same")
+    logger.info("labels. Fine for justifying a choice, not for quoting as performance.")
 
-    logger.info(f"Null distribution: min={null_scores[0]:.4f} median={null_scores[len(null_scores)//2]:.4f} "
-                f"p99={null_scores[int(len(null_scores)*0.99)]:.4f} max={null_scores[-1]:.4f}")
-    logger.info(f"Suggested operating threshold at alpha={alpha}: {threshold:.4f} "
-                f"(only {alpha*100:.2f}% of random cross-source pairs score this high or higher).")
-    logger.info("Use this as --score-threshold in main.py instead of a guessed value.")
+
+# --------------------------------------------------------------------------- #
+
+def _self_check():
+    grid = _weight_grid()
+    assert len(grid) == 231, len(grid)
+    assert all(abs(sum(w.values()) - 1.0) < 1e-9 for w in grid)
+    # Every hand-written config the grid replaces is a point on it.
+    for w in ({"w_title": 1.0, "w_desc": 0.0, "w_syllabus": 0.0},        # title only
+              {"w_title": 0.0, "w_desc": 0.5, "w_syllabus": 0.5},        # drop title
+              {"w_title": 0.25, "w_desc": 0.30, "w_syllabus": 0.45}):    # shipping default
+        assert any(all(abs(w[k] - g[k]) < 1e-9 for k in w) for g in grid), w
+
+    # A row labelled 2 must survive parsing - it used to be dropped in silence,
+    # taking the clearest duplicates out of the evaluation.
+    parsed = _parse_label_rows([{"label": "2"}, {"label": "1"}, {"label": "0"},
+                                {"label": ""}, {"label": "yes"}, {"label": "3"}])
+    assert [r["label"] for r in parsed] == [2, 1, 0], parsed
+
+    rows = [{"label": l, "_sims": {"sim_title": t, "sim_desc": d, "sim_syllabus": s}}
+            for l, t, d, s in [(2, 0.9, 0.9, 0.9), (2, 0.8, 0.8, None),
+                               (1, 0.5, 0.5, 0.5), (0, 0.1, 0.1, 0.1), (0, 0.0, 0.0, None)]]
+    y_strict = np.array([r["label"] == 2 for r in rows], dtype=int)
+    y_loose = np.array([r["label"] >= 1 for r in rows], dtype=int)
+    assert list(y_strict) == [1, 1, 0, 0, 0] and list(y_loose) == [1, 1, 1, 0, 0]
+
+    # A missing feature must not sink a pair: row 2 has no syllabus and still
+    # outranks the negatives on the two features it does have.
+    s = _scores(rows, {"w_title": 0.25, "w_desc": 0.30, "w_syllabus": 0.45})
+    assert s[1] > s[2] > s[3], s
+    assert _ap(y_strict, s) == 1.0
+
+    points = dict((name, t) for name, t, *_ in _operating_points(y_loose, s))
+    assert points["recall >= 0.80"] <= points["precision >= 0.80"], points
+    assert _ap(np.zeros(5, dtype=int), s) is None
+
+    print("evaluation self-check passed")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Gold-label sampling, weight/feature ablation, threshold calibration.")
-    parser.add_argument("--sample-pool", action="store_true")
-    parser.add_argument("--n", type=int, default=200, help="Number of pairs to sample for labeling")
-    parser.add_argument("--ablate", action="store_true")
-    parser.add_argument("--calibrate", action="store_true")
-    parser.add_argument("--alpha", type=float, default=0.001, help="Null-distribution tail probability for the threshold")
-    parser.add_argument("--n-null", type=int, default=50000, help="Number of random cross-source pairs for calibration")
+    parser = argparse.ArgumentParser(description="Gold-label sampling and weight/threshold tuning.")
+    parser.add_argument("--sample-pool", action="store_true", help="Write pairs to label into data/gold_labels.csv")
+    parser.add_argument("--n-top", type=int, default=120, help="Highest-scoring pairs to draw")
+    parser.add_argument("--n-seed", type=int, default=60, help="Cross-source pairs sharing a distinctive title word")
+    parser.add_argument("--seed", type=int, default=0, help="RNG seed, so the draw is reproducible")
+    parser.add_argument("--ablate", action="store_true", help="Sweep weights and read a threshold off the PR curve")
+    parser.add_argument("--gold", default=GOLD_CSV, help="Label file to tune against")
+    parser.add_argument("--self-check", action="store_true")
     args = parser.parse_args()
 
+    if args.self_check:
+        _self_check()
     if args.sample_pool:
-        sample_pool(n=args.n)
+        sample_pool(n_top=args.n_top, n_seed=args.n_seed, seed=args.seed)
     if args.ablate:
-        ablate()
-    if args.calibrate:
-        calibrate(alpha=args.alpha, n_samples=args.n_null)
-
-    if not (args.sample_pool or args.ablate or args.calibrate):
+        ablate(args.gold)
+    if not (args.self_check or args.sample_pool or args.ablate):
         parser.print_help()
 
 
