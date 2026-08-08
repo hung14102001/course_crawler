@@ -172,6 +172,60 @@ def sample_pool(n_top: int = 120, n_seed: int = 60, seed: int = 0):
     logger.info("Rubric and worked examples: data/LABELING.md. Then run --ablate.")
 
 
+def merge_labels(source_path: str, gold_path: str = GOLD_CSV):
+    """Copy `label` and `note` from another CSV into the gold file, matched on ids.
+
+    Labelling runs in batches - a browsing model only researches properly when
+    handed ten or fifteen pairs at a time - so the results arrive as a pile of
+    fragments. Matching on the id pair rather than on row order means the
+    fragments can be concatenated in any order, with repeated headers, and rows
+    the gold file does not contain are reported instead of silently applied.
+
+    "?" (the labeller could not tell) is left blank: --ablate skips unlabelled
+    rows already, so an honest gap needs no special handling downstream.
+    """
+    if not os.path.exists(source_path):
+        raise SystemExit(f"'{source_path}' not found.")
+
+    incoming, unknown_label = {}, 0
+    with open(source_path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if not (r.get("course_id_1") and r.get("course_id_2")):
+                continue
+            if r["course_id_1"] == "course_id_1":
+                continue  # a repeated header line, from concatenated batches
+            label = (r.get("label") or "").strip()
+            if label not in VALID_LABELS:
+                if label and label != "?":
+                    unknown_label += 1
+                continue
+            incoming[(r["course_id_1"], r["course_id_2"])] = (label, (r.get("note") or "").strip())
+
+    with open(gold_path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+
+    applied = 0
+    for r in rows:
+        hit = incoming.pop((r["course_id_1"], r["course_id_2"]), None)
+        if hit:
+            r["label"], r["note"] = hit
+            applied += 1
+
+    with open(gold_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    logger.info(f"Applied {applied} labels to '{gold_path}' "
+                f"({sum(1 for r in rows if r['label'])}/{len(rows)} now labelled).")
+    if unknown_label:
+        logger.warning(f"Skipped {unknown_label} row(s) with a label outside {{0,1,2,?}}.")
+    if incoming:
+        logger.warning(f"{len(incoming)} labelled pair(s) matched no row in the gold file "
+                       f"(ids from a different sample?): "
+                       + ", ".join(f"{a}/{b}" for a, b in list(incoming)[:5]))
+
+
 # --------------------------------------------------------------------------- #
 # Loading labels
 # --------------------------------------------------------------------------- #
@@ -403,7 +457,9 @@ def main():
     parser.add_argument("--n-seed", type=int, default=60, help="Cross-source pairs sharing a distinctive title word")
     parser.add_argument("--seed", type=int, default=0, help="RNG seed, so the draw is reproducible")
     parser.add_argument("--ablate", action="store_true", help="Sweep weights and read a threshold off the PR curve")
-    parser.add_argument("--gold", default=GOLD_CSV, help="Label file to tune against")
+    parser.add_argument("--merge-labels", metavar="CSV",
+                        help="Copy label/note from another CSV into the gold file, matched on course ids")
+    parser.add_argument("--gold", default=GOLD_CSV, help="Label file to read and write")
     parser.add_argument("--self-check", action="store_true")
     args = parser.parse_args()
 
@@ -411,9 +467,11 @@ def main():
         _self_check()
     if args.sample_pool:
         sample_pool(n_top=args.n_top, n_seed=args.n_seed, seed=args.seed)
+    if args.merge_labels:
+        merge_labels(args.merge_labels, args.gold)
     if args.ablate:
         ablate(args.gold)
-    if not (args.self_check or args.sample_pool or args.ablate):
+    if not (args.self_check or args.sample_pool or args.merge_labels or args.ablate):
         parser.print_help()
 
 

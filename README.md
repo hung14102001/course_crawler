@@ -208,7 +208,10 @@ python evaluation.py --sample-pool
 # 2. Điền cột `label`: 0 = khác, 1 = trùng một phần, 2 = trùng lặp
 #    Rubric + ví dụ: data/LABELING.md. Gán bằng AI: data/LABELING_PROMPT.md. Chạy lại --sample-pool không mất nhãn đã điền.
 
-# 3. Quét toàn bộ không gian trọng số + đọc ngưỡng từ đường PR
+# 3. Nếu gán bằng AI: ghép các lô output vào gold set (khớp theo course_id)
+python evaluation.py --merge-labels data/ai_labels.csv
+
+# 4. Quét toàn bộ không gian trọng số + đọc ngưỡng từ đường PR
 python evaluation.py --ablate
 ```
 

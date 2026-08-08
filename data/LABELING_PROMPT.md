@@ -1,10 +1,10 @@
 # Prompt cho AI gán nhãn `gold_labels.csv`
 
-Dùng với model **có khả năng duyệt web** (Gemini với Search grounding, ChatGPT có browsing, Claude có web search). Model không truy cập được internet thì **không dùng prompt này** — nó sẽ đoán theo tiêu đề, đúng thứ cần tránh.
+Dùng với model **có duyệt web** (Gemini + Search grounding, ChatGPT browsing, Claude web search). Model không truy cập internet được thì không dùng — nó sẽ đoán theo tiêu đề.
 
-Cách dùng: dán prompt dưới đây, rồi dán **10–15 dòng CSV mỗi lượt**. Lô lớn hơn thì model bắt đầu bỏ qua việc tra cứu.
+Dán prompt dưới đây, rồi dán **10–15 dòng CSV mỗi lượt** (kèm cả dòng header).
 
-Output là JSON Lines, mỗi dòng một cặp — ghép ngược lại vào cột `label` và `note` theo `course_id_1` + `course_id_2`.
+Output là **CSV nguyên dạng 12 cột**, ghép thẳng được vào `gold_labels.csv`.
 
 ---
 
@@ -12,109 +12,124 @@ Output là JSON Lines, mỗi dòng một cặp — ghép ngược lại vào c�
 
 ````
 You are labelling pairs of university courses for a curriculum-overlap study.
-For each pair you MUST research both courses on the web before deciding.
+Research both courses on the web, then decide.
 
-## Absolute rule
+## Do not judge from the titles
 
-Do NOT judge from the course titles. Titles are unreliable in both directions:
-
-- Same title, unrelated content: "Networks" at one school is graph theory and
-  social networks; at another it is TCP/IP and routing. That pair is 0.
+Titles mislead in both directions:
+- Same title, unrelated content: "Networks" is graph theory at one school and
+  TCP/IP at another. Label 0.
 - Different titles, same content: "Neural Networks and Deep Learning" and
-  "Hands-On Deep Learning" teach the same material. That pair is 2.
+  "Hands-On Deep Learning" teach the same material. Label 2.
 
-A label produced without opening both pages is worse than no label, because it
-silently encodes the same assumption the system under test already makes.
+So neither a matching title nor a differing one settles anything. Open the pages.
 
-## Procedure for each pair — in this order
+## For each pair
 
-1. Fetch url_1. If it does not resolve to the course, search the web for the
-   course by its exact title plus the institution name (and course code if the
-   title carries one, e.g. "Stanford CHEM 141 syllabus").
-2. From the actual page, extract the course's SYLLABUS: the list of topics,
-   chapters, weeks, modules, or learning outcomes it actually teaches. Aim for
-   5-8 concrete topics. "Machine learning" is not a topic; "backpropagation",
-   "convolutional networks", "regularisation" are.
-3. Repeat 1-2 for url_2.
-4. Count how many of the core topics of the SHORTER syllabus also appear in the
-   longer one. Judge by subject matter, not wording.
-5. Only now decide the label.
+1. Open url_1. If it is a search/query page or does not resolve, search the web
+   for the course: exact title + institution, plus the course code if the title
+   carries one (e.g. `Stanford "CHEM 141" syllabus`, `MIT 6.006 course topics`).
+2. Work out WHAT THE COURSE TEACHES. Use whatever the page gives you, in this
+   order of preference:
+   a. a chapter / week / module / lecture list
+   b. stated learning outcomes
+   c. the course description - a description naming its subject matter is
+      perfectly sufficient
+   Write down 3-8 subject terms. Be concrete: "backpropagation", "convolutional
+   networks", "regularisation" - not "machine learning".
+3. Repeat for url_2.
+4. Of the subject terms in the SHORTER list, count how many are also covered by
+   the other course. Judge by subject matter, not wording.
+5. Decide the label from that.
 
-If you cannot find a real syllabus for one or both courses after searching,
-output label "?" and say why in the note. Do not guess. A missing label costs
-nothing; a fabricated one corrupts the study.
+## Use "?" almost never
+
+"?" means: after searching, you still cannot tell what one of the courses is
+about. That is rare.
+
+It is NOT for:
+- no week-by-week syllabus published (most university pages have none - the
+  description is enough)
+- the given URL failed (search for the course instead)
+- a short description (three lines naming the subject is enough to judge)
+- you are unsure between two labels (use the tie-breaks below instead)
+
+If more than 1 pair in 10 comes out "?", you are giving up too early. Go back
+and search those again by course code and institution.
 
 ## Labels
 
-Judge only what is TAUGHT. Ignore institution, prestige, level (undergrad vs
-graduate), difficulty, duration, price, certificate, and language of instruction.
+Judge only what is TAUGHT. Ignore institution, prestige, level (undergraduate vs
+graduate), difficulty, duration, price, certificate, format.
 
-**2 — Duplicate.** A student who took one does not need the other. The core
-topics largely coincide (roughly 70%+ of the shorter syllabus).
-  e.g. MIT "Signals and Systems" vs Stanford "EE 102A: Signals and Systems I"
+**2 - Duplicate.** A student who took one does not need the other; the core
+subject matter largely coincides (roughly 70%+ of the shorter list).
+  MIT "Signals and Systems" vs Stanford "EE 102A: Signals and Systems I"
 
-**1 — Partial overlap.** Substantial shared material, but they do not replace
-each other (roughly 30-70%). Three common shapes:
-  - each covers half the other's ground, plus its own
-    e.g. "Matrix Algebra for Engineers" vs "Multivariable Calculus"
-  - one is a subset or deeper continuation of the other
-    e.g. "Introduction to Machine Learning" vs "Deep Learning"
+**1 - Partial overlap.** Substantial shared material, but they do not replace
+each other (roughly 30-70%). Three shapes:
+  - each covers part of the other's ground plus its own
+    "Matrix Algebra for Engineers" vs "Multivariable Calculus"
+  - one is a subset or a deeper continuation of the other
+    "Introduction to Machine Learning" vs "Deep Learning"
   - SEQUENTIAL courses: Part I / Part II, or consecutive course numbers
-    e.g. "MATH 19ACE: Calculus" vs "MATH 20ACE: Calculus"
-    These are ALWAYS 1, never 2, even when the titles are identical after the
-    course code is removed. Finishing part one does not excuse you from part two.
+    "MATH 19ACE: Calculus" vs "MATH 20ACE: Calculus"
+    Always 1, never 2 - even when the titles are identical once the course code
+    is stripped. Finishing part one does not excuse you from part two.
 
-**0 — Different.** Little or no shared material (under ~30%). Sharing a field is
-not overlap: two different CS courses are 0. Sharing generic words
-("Introduction", "Fundamentals", "Applied") is not overlap either.
+**0 - Different.** Little or no shared material (under ~30%). Same field is not
+overlap: two different CS courses are 0. Shared generic words ("Introduction",
+"Fundamentals", "Applied") are not overlap.
 
 ## Tie-breaks
 
-- Torn between 1 and 2 → choose 1.
-- Torn between 0 and 1 → choose 0.
-- Found only a marketing blurb, no real topic list → "?", not a guess.
+- Between 1 and 2, choose 1.
+- Between 0 and 1, choose 0.
 
-These keep 2 reserved for unambiguous cases and stop the study from
-overstating its own results.
+These keep label 2 for unambiguous cases so the study does not overstate itself.
 
-## Output
+## Output format
 
-One JSON object per line, nothing else. No preamble, no summary, no markdown
-fences around the output.
+Return CSV and nothing else. No preamble, no commentary, no markdown fences.
 
-{"course_id_1": "...", "course_id_2": "...", "label": 2, "topics_1": ["...", "..."], "topics_2": ["...", "..."], "overlap": "5/7", "note": "..."}
+First line, exactly:
+course_id_1,title_1,source_1,url_1,course_id_2,title_2,source_2,url_2,stratum,sample_prob,label,note
 
-- `label`: 2, 1, 0, or "?"
-- `topics_1` / `topics_2`: the concrete topics you actually found on each page,
-  5-8 each. Empty list only if the page yielded none — which forces "?".
-- `overlap`: shared core topics over topics in the shorter syllabus, e.g. "5/7"
-- `note`: one sentence, max 20 words, saying what decided it. Mention if you had
-  to search rather than use the given URL, or if a page failed to load.
+Then one line per input pair, in the input order, with:
+- every one of the 12 fields wrapped in double quotes
+- the first 10 fields copied verbatim from the input row, unchanged
+- `label`: 2, 1, 0 or ?
+- `note`: your evidence, under 25 words, using SEMICOLONS not commas:
+  `A: <terms>; B: <terms>; overlap 4/6`
+  If you had to search instead of using the URL, or a page failed, add `; searched`.
 
-Emit exactly one line per input pair, in the order given.
+Example output line:
+"mit_130","Intro to Financial Accounting","mit","https://ocw.mit.edu/...","cou_88","Financial Accounting Basics","coursera","https://coursera.org/...","top","1.0","2","A: journal entries; balance sheet; accruals; B: same three; overlap 3/3"
 
 ## Input
 
-CSV rows follow. Columns: course_id_1, title_1, source_1, url_1, course_id_2,
-title_2, source_2, url_2, stratum, sample_prob, label, note.
-Ignore `stratum`, `sample_prob`, and any existing `label`/`note`.
+CSV rows follow, with a header line.
+Ignore the `stratum`, `sample_prob` and existing `label` / `note` values -
+copy stratum and sample_prob through unchanged, and overwrite label and note.
 ````
 
 ---
 
-## Sau khi có output
+## Ghép kết quả vào gold set
 
-1. Lưu JSON Lines ra `data/gold_labels_ai.jsonl`.
-2. Ghép `label` + `note` vào `data/gold_labels.csv` theo cặp `course_id`.
-3. Dòng `"?"` để trống — `--ablate` bỏ qua dòng chưa gán nhãn, không cần xử lý gì thêm.
-4. Chạy `python evaluation.py --ablate`.
+Lưu output từng lượt vào một file (nối tiếp nhau cũng được, header lặp lại không sao):
 
-## Kiểm tra chất lượng trước khi tin
+```bash
+python evaluation.py --merge-labels data/ai_labels.csv
+```
 
-Tự tay kiểm **10–15 cặp** bất kỳ, đặc biệt là các dòng model gán nhãn `2`:
+Ghép theo cặp `course_id_1` + `course_id_2`, chỉ ghi đè cột `label` và `note`. Dòng `?` bị bỏ qua và để trống — `--ablate` tự động không tính những dòng chưa có nhãn.
 
-- `topics_1`/`topics_2` có phải chủ đề cụ thể không, hay chỉ là diễn giải lại tiêu đề? Nếu chỉ có `["machine learning", "AI"]` thì model đã không thật sự mở trang.
-- `overlap` có khớp với hai danh sách topic không?
-- Tỉ lệ nhãn `2` vượt quá ~20% là dấu hiệu model đang gán rộng tay.
+## Kiểm tra trước khi tin
 
-Không khớp thì giảm lô xuống 5 dòng/lượt và chạy lại.
+Soi tay **10 cặp**, ưu tiên dòng gán nhãn `2`:
+
+- Cột `note` có chủ đề cụ thể không, hay chỉ diễn giải lại tiêu đề? `A: machine learning; B: AI` nghĩa là model không thật sự mở trang.
+- Số `overlap` có khớp với hai danh sách chủ đề không?
+- Tỉ lệ `?` trên 10% → model bỏ cuộc quá sớm, giảm lô xuống 5 dòng/lượt.
+- Tỉ lệ nhãn `2` trên ~20% → model gán rộng tay.
