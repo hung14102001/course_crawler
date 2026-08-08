@@ -40,11 +40,15 @@ MIN_LABELS = 30
 # fine enough to locate the peak, coarse enough that the table stays readable.
 GRID_STEP = 20  # 1 / 0.05
 
+# Deliberately carries no sim_* or final_score column. Whoever labels - person or
+# model - is meant to judge the two courses from their own pages, and a score the
+# system already assigned would anchor that judgement towards agreeing with it,
+# leaving the system graded against its own output. --ablate recomputes the
+# similarities from Silver anyway, so nothing is lost by leaving them out.
 CSV_COLUMNS = [
-    "course_id_1", "title_1", "source_1",
-    "course_id_2", "title_2", "source_2",
+    "course_id_1", "title_1", "source_1", "url_1",
+    "course_id_2", "title_2", "source_2", "url_2",
     "stratum", "sample_prob",
-    *SIM_FIELDS, "final_score",
     "label", "note",
 ]
 
@@ -139,16 +143,21 @@ def sample_pool(n_top: int = 120, n_seed: int = 60, seed: int = 0):
     done = _existing_labels(GOLD_CSV)
     rows = []
     for i, j, stratum, prob in drawn:
-        res = engine.evaluate_pair(features[i], features[j], corpus_idfs)
-        label, note = done.get((str(res["course_id_1"]), str(res["course_id_2"])), ("", ""))
+        c1, c2 = courses[i], courses[j]
+        label, note = done.get((str(c1.get("id")), str(c2.get("id"))), ("", ""))
         rows.append({
-            "course_id_1": res["course_id_1"], "title_1": res["course_title_1"], "source_1": res["source_1"],
-            "course_id_2": res["course_id_2"], "title_2": res["course_title_2"], "source_2": res["source_2"],
+            "course_id_1": c1.get("id"), "title_1": c1.get("title"),
+            "source_1": c1.get("source"), "url_1": c1.get("url"),
+            "course_id_2": c2.get("id"), "title_2": c2.get("title"),
+            "source_2": c2.get("source"), "url_2": c2.get("url"),
             "stratum": stratum, "sample_prob": prob,
-            **{k: res[k] for k in SIM_FIELDS},
-            "final_score": res["final_score"],
             "label": label, "note": note,
         })
+
+    # Shuffled before writing: unshuffled, the top stratum comes first, so the
+    # order alone tells whoever labels which pairs the system already rates highly.
+    # Deterministic given --seed, and re-running keeps labels (they key on ids).
+    random.shuffle(rows)
 
     os.makedirs("data", exist_ok=True)
     with open(GOLD_CSV, "w", newline="", encoding="utf-8") as f:
@@ -158,7 +167,8 @@ def sample_pool(n_top: int = 120, n_seed: int = 60, seed: int = 0):
 
     n_done = sum(1 for r in rows if r["label"])
     logger.info(f"Wrote {len(rows)} pairs to '{GOLD_CSV}' ({n_done} already labelled).")
-    logger.info("Label the `label` column: 0 = different, 1 = partial overlap, 2 = duplicate.")
+    logger.info("Label the `label` column from the two course pages (url_1, url_2): "
+                "0 = different, 1 = partial overlap, 2 = duplicate.")
     logger.info("Rubric and worked examples: data/LABELING.md. Then run --ablate.")
 
 
@@ -188,12 +198,11 @@ def _parse_label_rows(raw_rows: list) -> list:
 
 
 def _load_labeled_rows(path: str = GOLD_CSV) -> list:
-    """Labelled rows with their similarities recomputed from Silver.
+    """Labelled rows, with their similarities computed fresh from Silver.
 
-    The sim_* columns in the CSV are a snapshot taken when the pair was sampled,
-    kept there so whoever labels can see why a pair surfaced. They are NOT what
-    gets scored: the formula changes between sampling and tuning, and tuning the
-    weights against stale feature values would be tuning yesterday's formula.
+    The label file holds no scores of its own by design (see CSV_COLUMNS), so the
+    features are always those of the formula running right now - there is no way
+    to accidentally tune against values frozen at sampling time.
     """
     if not os.path.exists(path):
         raise SystemExit(f"'{path}' not found. Run --sample-pool first, then label the `label` column.")
@@ -206,7 +215,7 @@ def _load_labeled_rows(path: str = GOLD_CSV) -> list:
     courses, engine, features, corpus_idfs = _load_courses_and_features()
     by_id = {str(c.get("id")): k for k, c in enumerate(courses)}
 
-    drifted, missing = 0, 0
+    missing = 0
     for r in rows:
         i, j = by_id.get(r["course_id_1"]), by_id.get(r["course_id_2"])
         if i is None or j is None:
@@ -215,16 +224,10 @@ def _load_labeled_rows(path: str = GOLD_CSV) -> list:
             continue
         res = engine.evaluate_pair(features[i], features[j], corpus_idfs)
         r["_sims"] = {k: res[k] for k in SIM_FIELDS}
-        snapshot = {k: (float(r[k]) if (r.get(k) or "").strip() else None) for k in SIM_FIELDS}
-        if snapshot != r["_sims"]:
-            drifted += 1
 
     rows = [r for r in rows if r["_sims"] is not None]
     if missing:
         logger.warning(f"Dropped {missing} row(s) whose course id is no longer in Silver.")
-    if drifted:
-        logger.warning(f"{drifted}/{len(rows)} pairs score differently than the CSV snapshot "
-                       f"(the formula changed since sampling). Using the recomputed values.")
 
     n2 = sum(1 for r in rows if r["label"] == 2)
     n1 = sum(1 for r in rows if r["label"] == 1)

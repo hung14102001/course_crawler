@@ -8,7 +8,15 @@
 
 Chỉ xét **nội dung giảng dạy**. Bỏ qua: trường nào dạy, bậc học, độ khó, thời lượng, có chứng chỉ hay không, tên môn giống nhau bao nhiêu.
 
-Dữ liệu để đọc: `title_1` / `title_2`. Khi phân vân, mở `url` của môn trong Silver hoặc đọc `description`.
+## Đánh giá dựa trên trang gốc, không dựa trên dữ liệu đã crawl
+
+**Mở `url_1` và `url_2`**, đọc đề cương thật trên trang của trường/nền tảng rồi mới quyết định. Cần thì tra thêm trên internet (mã môn, tên môn, syllabus công bố).
+
+Lý do: dữ liệu trong Silver là bản crawl rút gọn, có nguồn thiếu chương mục, có nguồn mô tả chỉ vài dòng. Gán nhãn dựa trên bản rút gọn đó thì nhãn kế thừa đúng những khoảng trống mà hệ thống đang có — không còn là thước đo độc lập nữa.
+
+File CSV **cố ý không có** cột `sim_*` hay `final_score`. Nhãn phải độc lập với điểm hệ thống đã chấm; nhìn thấy điểm trước khi gán nhãn sẽ bị neo theo nó, và rốt cuộc là lấy đầu ra của hệ thống để chấm chính hệ thống.
+
+Cột `stratum` chỉ để phân tích nội bộ — **bỏ qua khi gán nhãn**.
 
 ## Ba nhãn
 

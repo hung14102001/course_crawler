@@ -214,6 +214,8 @@ python evaluation.py --ablate
 
 `--ablate` chạy được từ **30 nhãn** trở lên, không cần điền hết 180 mới xem được kết quả.
 
+**File nhãn cố ý không chứa điểm số.** Chỉ có `title`, `source`, `url` của hai môn — người (hoặc model) gán nhãn mở thẳng trang gốc để đánh giá. Không có cột `sim_*`/`final_score` vì nhìn thấy điểm trước khi gán nhãn sẽ bị neo theo nó, thành ra lấy đầu ra của hệ thống chấm chính hệ thống. Dòng cũng được **trộn ngẫu nhiên** để thứ tự không lộ cặp nào đang được xếp cao. `--ablate` tính lại `sim_*` từ Silver nên không mất gì.
+
 **Lấy mẫu 2 tầng** (`sample_pool`):
 
 | Tầng | n | Vai trò |
