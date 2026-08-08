@@ -21,6 +21,12 @@ wheels/
 .installed.cfg
 *.egg
 
+# Docs & drafts not part of the codebase
+*.docx
+data/LABELING_PROMPT.md
+data/*_labeled.csv
+data/ai_labels*.csv
+
 # Data & DBs
 *.duckdb
 *.duckdb.wal
