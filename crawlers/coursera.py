@@ -8,9 +8,7 @@ from config import HTTP_HEADERS
 import urllib.parse
 import time
 
-_COURSE_HREF = re.compile(r"^/(learn|specializations|professional-certificates)/[^/?#]+$")
-# Coursera's search results are embedded as escaped JSON inside the page (React props),
-# not as real <a href> tags - e.g. `&quot;href&quot;:&quot;/learn/foo&quot;`.
+_COURSE_HREF = re.compile(r"^(?:https?://www\.coursera\.org)?/(learn|specializations|professional-certificates)/[^/?#]+$")
 _JSONLD_HREF = re.compile(r'&quot;href&quot;:&quot;(/[^&]+?)&quot;')
 
 class CourseraCrawler(BaseCrawler):
@@ -38,7 +36,7 @@ class CourseraCrawler(BaseCrawler):
                     for a in soup.select("a[href]"):
                         href = a["href"].split("?")[0]
                         if _COURSE_HREF.match(href):
-                            full_url = self.base_url + href
+                            full_url = href if href.startswith("http") else self.base_url + href
                             if full_url not in urls:
                                 urls.append(full_url)
 
@@ -46,7 +44,7 @@ class CourseraCrawler(BaseCrawler):
                     for raw_href in _JSONLD_HREF.findall(resp.text):
                         href = html.unescape(raw_href).split("?")[0]
                         if _COURSE_HREF.match(href):
-                            full_url = self.base_url + href
+                            full_url = href if href.startswith("http") else self.base_url + href
                             if full_url not in urls:
                                 urls.append(full_url)
 

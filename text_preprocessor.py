@@ -67,6 +67,13 @@ class TextPreprocessor:
             words = [w for w in words if w not in STOPWORDS and len(w) > 1]
         return words
 
+    def tokenize_bigrams(self, text: str) -> list:
+        unigrams = self.tokenize(text)
+        if len(unigrams) < 2:
+            return unigrams
+        bigrams = [f"{unigrams[i]}_{unigrams[i+1]}" for i in range(len(unigrams) - 1)]
+        return unigrams + bigrams
+
     def preprocess_pipeline(self, text: str) -> str:
         """Returns cleaned, stopword-filtered string for TF-IDF vectorization."""
         tokens = self.tokenize(text)

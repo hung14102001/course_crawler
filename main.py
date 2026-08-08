@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 logger = logging.getLogger("main")
 
 
-def run_crawl(sources: list, limit: int) -> Database:
+def run_crawl(sources: list, limit: int, max_total_per_source: int = None) -> Database:
     logger.info(f"Initializing MongoDB connection (DB: '{DB_NAME}', Collection: '{RAW_COLLECTION}')...")
     db = Database(db_name=DB_NAME)
 
@@ -42,7 +42,7 @@ def run_crawl(sources: list, limit: int) -> Database:
         crawler_inst, targets = crawler_map[source.lower()]
         logger.info(f"\n================ [Bronze] Running Raw Crawler: {crawler_inst.source_name.upper()} ================")
         try:
-            crawler_inst.run(targets, limit_per_target=limit)
+            crawler_inst.run(targets, limit_per_target=limit, max_total=max_total_per_source)
         except Exception as e:
             logger.error(f"Failed executing raw crawler '{source}': {e}", exc_info=True)
 
@@ -66,7 +66,7 @@ def build_corpus_idfs(preprocessor: TextPreprocessor, courses: list) -> dict:
     df = Counter()
     for c in courses:
         desc_text = f"{c.get('title', '')} {c.get('description', '')} {c.get('topics', '')} {c.get('outcomes', '')}"
-        for tok in set(preprocessor.tokenize(desc_text)):
+        for tok in set(preprocessor.tokenize_bigrams(desc_text)):
             df[tok] += 1
 
     return {word: math.log((1.0 + total_docs) / (1.0 + freq)) + 1.0 for word, freq in df.items()}
@@ -149,6 +149,7 @@ def run_silver_and_gold(db: Database, score_threshold: float, max_pairs: int) ->
 def main():
     parser = argparse.ArgumentParser(description="Course Similarity Pipeline: Bronze (crawl) -> Silver (LAV integration) -> Gold (similarity evaluation)")
     parser.add_argument("--limit", type=int, default=100, help="Maximum number of raw course records to fetch per query/department")
+    parser.add_argument("--max-total-per-source", type=int, default=None, help="Maximum total number of course records to fetch per source across all queries")
     parser.add_argument("--sources", nargs="+", default=["mit", "coursera", "stanford", "harvard"], help="List of sources to crawl")
     parser.add_argument("--skip-crawl", action="store_true", help="Skip Bronze extraction, reuse raw_courses already in MongoDB")
     parser.add_argument("--crawl-only", action="store_true", help="Only run Bronze extraction, skip Silver/Gold")
@@ -157,7 +158,7 @@ def main():
     args = parser.parse_args()
 
     if not args.skip_crawl:
-        db = run_crawl(args.sources, args.limit)
+        db = run_crawl(args.sources, args.limit, max_total_per_source=args.max_total_per_source)
     else:
         logger.info("Skipping Bronze extraction (--skip-crawl); reusing existing raw_courses.")
         db = Database(db_name=DB_NAME)

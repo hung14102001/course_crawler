@@ -1,29 +1,28 @@
 import math
 import json
 from collections import Counter
-from rapidfuzz.distance import Levenshtein
 from text_preprocessor import TextPreprocessor
 
-# ponytail: Monge-Elkan section matching is O(len(secs1)*len(secs2)) per course
-# pair; MIT lecture lists run 20-30 items. Capping bounds a single pair's cost;
-# raise if section-level precision matters more than corpus-wide runtime.
 MAX_SECTIONS_COMPARED = 6
 
 
 class MultiLevelSimilarityEngine:
+    """S_content similarity engine using 3 features:
+    1. sim_title (0.35): IDF-weighted token overlap
+    2. sim_desc (0.45): TF-IDF cosine with sublinear TF + bigrams
+    3. sim_syllabus (0.20): Monge-Elkan on syllabus sections (name + desc)
+    """
+
     def __init__(self, weights: dict = None):
         self.preprocessor = TextPreprocessor()
         self.weights = weights or {
-            "w_title": 0.15,
-            "w_desc": 0.25,
-            "w_topics": 0.20,
-            "w_outcomes": 0.20,
-            "w_prereqs": 0.10,
-            "w_provider": 0.05,
-            "w_level": 0.05
+            "w_title": 0.35,
+            "w_desc": 0.45,
+            "w_syllabus": 0.20
         }
 
-    def _title_sim(self, clean1: str, tok1: set, clean2: str, tok2: set) -> float:
+    def _title_sim_idf(self, tok1: set, tok2: set, clean1: str, clean2: str, corpus_idfs: dict = None) -> float:
+        """IDF-weighted token overlap: sum(idf(w) for w in intersection) / sum(idf(w) for w in union)."""
         if not clean1 and not clean2:
             return 1.0
         if not clean1 or not clean2:
@@ -31,19 +30,33 @@ class MultiLevelSimilarityEngine:
         if clean1 == clean2:
             return 1.0
 
-        lev_sim = Levenshtein.normalized_similarity(clean1, clean2)
-        jaccard_sim = len(tok1 & tok2) / max(1, len(tok1 | tok2))
-        return float(max(lev_sim, jaccard_sim))
+        intersection = tok1 & tok2
+        union = tok1 | tok2
+        if not union:
+            return 0.0
 
-    def _cosine_tfidf(self, tf1: Counter, len1: int, tf2: Counter, len2: int, corpus_idfs: dict = None) -> float:
+        if not corpus_idfs:
+            return float(len(intersection) / len(union))
+
+        num_idf = sum(corpus_idfs.get(w, 1.0) for w in intersection)
+        den_idf = sum(corpus_idfs.get(w, 1.0) for w in union)
+        return float(num_idf / den_idf) if den_idf > 0 else 0.0
+
+    def _cosine_tfidf_sublinear(self, tf1: Counter, tf2: Counter, corpus_idfs: dict = None) -> float:
+        """TF-IDF Cosine similarity with sublinear term frequency: tf_sub = 1 + log(tf).
+        Evaluated on unigrams and bigrams."""
         if not tf1 or not tf2:
             return 0.0
 
         dot = mag1 = mag2 = 0.0
         for word in tf1.keys() | tf2.keys():
             idf = corpus_idfs.get(word, 1.0) if corpus_idfs else 1.0
-            v1 = (tf1.get(word, 0) / len1) * idf
-            v2 = (tf2.get(word, 0) / len2) * idf
+            count1 = tf1.get(word, 0)
+            count2 = tf2.get(word, 0)
+
+            v1 = (1.0 + math.log(count1)) * idf if count1 > 0 else 0.0
+            v2 = (1.0 + math.log(count2)) * idf if count2 > 0 else 0.0
+
             dot += v1 * v2
             mag1 += v1 * v1
             mag2 += v2 * v2
@@ -52,56 +65,13 @@ class MultiLevelSimilarityEngine:
             return 0.0
         return float(dot / math.sqrt(mag1 * mag2))
 
-    def _topic_match(self, s1: set, s2: set) -> float:
-        if not s1 or not s2:
-            return 0.0
-        intersection = len(s1 & s2)
-        union = len(s1 | s2)
-        min_len = min(len(s1), len(s2))
-        return float(0.5 * (intersection / max(1, union)) + 0.5 * (intersection / max(1, min_len)))
-
-    def _outcomes_sim(self, s1: set, s2: set) -> float:
-        if not s1 or not s2:
-            return 0.0
-        return float(len(s1 & s2) / max(1, len(s1 | s2)))
-
-    def _prereqs_sim(self, clean1: str, tok1: set, clean2: str, tok2: set) -> float:
-        if "none" in clean1 and "none" in clean2:
-            return 1.0
-        if not clean1 or not clean2 or not tok1 or not tok2:
-            return 0.0
-        return float(len(tok1 & tok2) / max(1, len(tok1 | tok2)))
-
-    def compute_provider_similarity(self, prov1: str, prov2: str) -> float:
-        p1 = self.preprocessor.clean_text(prov1)
-        p2 = self.preprocessor.clean_text(prov2)
-        if not p1 or not p2:
-            return 0.5
-        if p1 == p2:
-            return 1.0
-        if any(univ in p1 for univ in ["mit", "stanford", "harvard", "ibm", "michigan"]) and \
-           any(univ in p2 for univ in ["mit", "stanford", "harvard", "ibm", "michigan"]):
-            return 0.7
-        return 0.2
-
-    def compute_level_similarity(self, lvl1: str, lvl2: str) -> float:
-        l1 = self.preprocessor.clean_text(lvl1)
-        l2 = self.preprocessor.clean_text(lvl2)
-        if not l1 or not l2:
-            return 0.5
-        if l1 == l2:
-            return 1.0
-        beginner_group = {"introductory", "beginner", "intro", "all levels"}
-        if l1 in beginner_group and l2 in beginner_group:
-            return 0.8
-        return 0.3
-
     def _section_pair_sim(self, sec1: dict, sec2: dict, corpus_idfs: dict = None) -> float:
+        """Pairwise section similarity combining section name and description."""
         has_name = bool(sec1["name_clean"] or sec2["name_clean"])
         has_desc = sec1["desc_len"] > 0 and sec2["desc_len"] > 0
 
-        sim_name = self._title_sim(sec1["name_clean"], sec1["name_tokens"], sec2["name_clean"], sec2["name_tokens"]) if has_name else 0.0
-        sim_desc = self._cosine_tfidf(sec1["desc_tf"], sec1["desc_len"], sec2["desc_tf"], sec2["desc_len"], corpus_idfs) if has_desc else sim_name
+        sim_name = self._title_sim_idf(sec1["name_tokens"], sec2["name_tokens"], sec1["name_clean"], sec2["name_clean"], corpus_idfs) if has_name else 0.0
+        sim_desc = self._cosine_tfidf_sublinear(sec1["desc_tf_bigrams"], sec2["desc_tf_bigrams"], corpus_idfs) if has_desc else sim_name
 
         if has_desc and has_name:
             return 0.4 * sim_name + 0.6 * sim_desc
@@ -117,22 +87,27 @@ class MultiLevelSimilarityEngine:
             return 0.0
 
         best1 = [max(self._section_pair_sim(m1, m2, corpus_idfs) for m2 in secs2) for m1 in secs1]
-        best2 = [max(self._section_pair_sim(m2, m1, corpus_idfs) for m1 in secs1) for m2 in secs2]
+        best2 = [max(self._section_pair_sim(m2, m1, corpus_idfs) for m1 in secs1) for m2 in secs1]
 
         avg1 = sum(best1) / len(best1)
         avg2 = sum(best2) / len(best2)
         return float(0.5 * avg1 + 0.5 * avg2)
 
     def precompute(self, course: dict) -> dict:
-        """Tokenize/clean everything for one course once, so evaluate_pair() over
-        O(n^2) pairs only does cheap set/Counter operations, not re-tokenization."""
+        """Tokenize unigrams and bigrams for title, description, topics, and syllabus sections."""
         title = course.get("title", "") or ""
         desc = course.get("description", "") or ""
         topics = course.get("topics", "") or ""
         outcomes = course.get("outcomes", "") or ""
-        prereqs = course.get("prereqs", "") or ""
 
-        desc_toks = self.preprocessor.tokenize(desc)
+        title_clean = self.preprocessor.clean_text(title)
+        title_tokens_list = self.preprocessor.tokenize_bigrams(title)
+        title_tokens = set(title_tokens_list)
+
+        desc_toks_bigrams = self.preprocessor.tokenize_bigrams(desc)
+
+        topics_clean = self.preprocessor.clean_text(topics)
+        topics_tokens = set(self.preprocessor.tokenize_bigrams(topics))
 
         raw_secs = course.get("sections_json")
         try:
@@ -146,51 +121,45 @@ class MultiLevelSimilarityEngine:
                 sec = {"name": sec}
             name = sec.get("name") or sec.get("module_name", "") or ""
             sdesc = sec.get("description", "") or ""
-            sdesc_toks = self.preprocessor.tokenize(sdesc)
+            sdesc_toks_bigrams = self.preprocessor.tokenize_bigrams(sdesc)
             sections.append({
                 "name_clean": self.preprocessor.clean_text(name),
-                "name_tokens": set(self.preprocessor.tokenize(name)),
-                "desc_tf": Counter(sdesc_toks),
-                "desc_len": len(sdesc_toks),
+                "name_tokens": set(self.preprocessor.tokenize_bigrams(name)),
+                "desc_tf_bigrams": Counter(sdesc_toks_bigrams),
+                "desc_len": len(sdesc_toks_bigrams),
             })
 
         return {
             "raw": course,
-            "title_clean": self.preprocessor.clean_text(title),
-            "title_tokens": set(self.preprocessor.tokenize(title)),
-            "desc_tf": Counter(desc_toks),
-            "desc_len": len(desc_toks),
-            "topic_tokens": set(self.preprocessor.tokenize(topics)),
-            "outcome_tokens": set(self.preprocessor.tokenize(outcomes)),
-            "prereq_clean": self.preprocessor.clean_text(prereqs),
-            "prereq_tokens": set(self.preprocessor.tokenize(prereqs)),
+            "title_clean": title_clean,
+            "title_tokens": title_tokens,
+            "desc_tf_bigrams": Counter(desc_toks_bigrams),
+            "desc_len": len(desc_toks_bigrams),
+            "topics_clean": topics_clean,
+            "topics_tokens": topics_tokens,
             "sections": sections,
         }
 
     def evaluate_pair(self, f1: dict, f2: dict, corpus_idfs: dict = None) -> dict:
         c1, c2 = f1["raw"], f2["raw"]
 
-        sim_title = self._title_sim(f1["title_clean"], f1["title_tokens"], f2["title_clean"], f2["title_tokens"])
-        sim_desc = self._cosine_tfidf(f1["desc_tf"], f1["desc_len"], f2["desc_tf"], f2["desc_len"], corpus_idfs)
+        # Feature 1: sim_title (IDF-weighted token overlap)
+        sim_title = self._title_sim_idf(f1["title_tokens"], f2["title_tokens"], f1["title_clean"], f2["title_clean"], corpus_idfs)
 
+        # Feature 2: sim_desc (TF-IDF cosine with sublinear TF + bigrams)
+        sim_desc = self._cosine_tfidf_sublinear(f1["desc_tf_bigrams"], f2["desc_tf_bigrams"], corpus_idfs)
+
+        # Feature 3: sim_syllabus (Monge-Elkan on syllabus sections: name + desc)
         if f1["sections"] and f2["sections"]:
-            sim_topics = self._sections_sim(f1["sections"], f2["sections"], corpus_idfs)
+            sim_syllabus = self._sections_sim(f1["sections"], f2["sections"], corpus_idfs)
         else:
-            sim_topics = self._topic_match(f1["topic_tokens"], f2["topic_tokens"])
+            sim_syllabus = self._title_sim_idf(f1["topics_tokens"], f2["topics_tokens"], f1["topics_clean"], f2["topics_clean"], corpus_idfs)
 
-        sim_outcomes = self._outcomes_sim(f1["outcome_tokens"], f2["outcome_tokens"])
-        sim_prereqs = self._prereqs_sim(f1["prereq_clean"], f1["prereq_tokens"], f2["prereq_clean"], f2["prereq_tokens"])
-        sim_provider = self.compute_provider_similarity(c1.get("provider", ""), c2.get("provider", ""))
-        sim_level = self.compute_level_similarity(c1.get("level", ""), c2.get("level", ""))
-
-        final_score = (
+        # Weighted sum for S_content
+        s_content = (
             self.weights["w_title"] * sim_title +
             self.weights["w_desc"] * sim_desc +
-            self.weights["w_topics"] * sim_topics +
-            self.weights["w_outcomes"] * sim_outcomes +
-            self.weights["w_prereqs"] * sim_prereqs +
-            self.weights["w_provider"] * sim_provider +
-            self.weights["w_level"] * sim_level
+            self.weights["w_syllabus"] * sim_syllabus
         )
 
         return {
@@ -202,10 +171,6 @@ class MultiLevelSimilarityEngine:
             "source_2": c2.get("source"),
             "sim_title": round(sim_title, 4),
             "sim_desc": round(sim_desc, 4),
-            "sim_topics": round(sim_topics, 4),
-            "sim_outcomes": round(sim_outcomes, 4),
-            "sim_prereqs": round(sim_prereqs, 4),
-            "sim_provider": round(sim_provider, 4),
-            "sim_level": round(sim_level, 4),
-            "final_score": round(final_score, 4)
+            "sim_syllabus": round(sim_syllabus, 4),
+            "final_score": round(s_content, 4)
         }
