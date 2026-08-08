@@ -30,7 +30,7 @@ Hệ thống được thiết kế theo 4 tầng xử lý dữ liệu chuẩn h�
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │ Tầng 4: Multi-Level Similarity Engine                           │
-│         Title + Description + Syllabus (weighted, None-aware)   │
+│         Syllabus + Description + Title (weighted, None-aware)   │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -130,41 +130,19 @@ Tầng Silver (`silver_integration.py`) không chạm text-cleaning nào — ch�
 
 $$FinalScore(A,B) = \frac{\sum_k w_k \cdot Sim_k(A,B)}{\sum_k w_k} \quad \text{với } k \text{ chạy trên các feature có } Sim_k \neq \text{None}$$
 
-`Sim_k = None` nghĩa là **một trong hai bên không có dữ liệu ở field đó** — khác hẳn với "so ra 0 điểm". Nếu tính None thành 0, một môn sẽ bị trừ điểm chỉ vì nguồn của nó không công bố field đó. Feature thiếu bị loại khỏi cả tử số lẫn mẫu số, phần trọng số còn lại tự chuẩn hóa lại về 1.
+`Sim_k = None` nghĩa là **một trong hai bên không có dữ liệu ở field đó** — khác hẳn "so ra 0 điểm". Feature thiếu rơi khỏi cả tử lẫn mẫu, phần trọng số còn lại tự chuẩn hóa về 1.
 
-#### Ba feature
-
-| # | Feature | Trọng số | Kỹ thuật | Nguồn dữ liệu (Silver) |
+| # | Feature | Trọng số | Kỹ thuật | Field Silver |
 |---|---|---|---|---|
-| 1 | **Title Similarity** | **0.35** | `max(` Levenshtein normalized similarity, Jaccard trên tập token `)` | `title_norm` |
-| 2 | **Description Similarity** | **0.45** | TF-IDF Cosine Similarity, IDF lấy từ corpus đóng băng | `description` |
-| 3 | **Syllabus Similarity** | **0.20** | Monge-Elkan best-match trung bình hai chiều trên danh sách chương mục | `sections_json` |
+| 1 | **Title** | 0.25 | `max(` Levenshtein normalized, Jaccard token `)` | `title_norm` |
+| 2 | **Description** | 0.30 | TF-IDF Cosine, IDF từ corpus đóng băng | `description` |
+| 3 | **Syllabus** | **0.45** | Tỉ lệ chương mục trùng trên môn ngắn hơn | `sections_json` |
 
-**1. Title** dùng `title_norm` — bản đã gỡ tiền tố mã môn. Stanford ghi tiêu đề dạng `"CS 46: Working with Data"` (100% số môn), ba nguồn còn lại không có mã trong tiêu đề; để nguyên thì tiền tố đó là hằng số riêng của một nguồn, làm lệch mọi phép so chéo nguồn.
+`CorpusIDF` đóng băng ra `data/corpus_idf.json` và dùng chung cho `main.py` lẫn `evaluation.py`; đổi phải chủ động `--rebuild-idf`.
 
-**2. Description** là feature xương sống: đây là field duy nhất phủ 100% ở cả bốn nguồn, nên nhận trọng số cao nhất.
+Kết quả sắp xếp giảm dần, lưu vào collection **Gold** `similarity_pairs`, kèm snapshot `data/raw/similarity_report.json`.
 
-**3. Syllabus** so từng cặp chương mục bằng `0.4 × Sim(tên) + 0.6 × Sim(mô tả)`, lấy tối đa 6 chương mục mỗi môn để chặn chi phí $O(n \times m)$, rồi lấy trung bình best-match hai chiều (Monge-Elkan). Đây là feature duy nhất chạm tới **cấu trúc** đề cương, nhưng thưa: chỉ MIT (lecture list) và Coursera (module) có cấu trúc thật, nên nó chỉ kích hoạt ở **2.9% số cặp chéo nguồn**. Phần lớn cặp được chấm bằng title + description.
-
-#### Corpus IDF đóng băng
-
-IDF là **một phần của hàm chấm điểm**, không phải thống kê phụ trợ. Nếu tính lại mỗi lần chạy thì thêm vài môn mới là toàn bộ điểm số cũ dịch chuyển — nhãn vàng gán trước đó và ngưỡng đã hiệu chuẩn lập tức hết hiệu lực, evaluation mất tính tái lập.
-
-Vì vậy `CorpusIDF.load_or_build()` tính một lần rồi lưu ra `data/corpus_idf.json` và tái sử dụng ở cả `main.py` lẫn `evaluation.py`. Muốn đổi phải chủ động chạy `--rebuild-idf`, và phải làm lại gold set + ngưỡng sau đó. Từ chưa từng xuất hiện trong corpus nhận IDF **cao nhất** ($\log(1+N)+1$, ứng với $df=0$) vì nó là từ hiếm nhất có thể.
-
-#### Những feature đã loại bỏ
-
-Bốn feature trong bản trước đã bị gỡ sau khi đo trên dữ liệu thật (1283 môn):
-
-| Feature | Lý do loại |
-|---|---|
-| `prereqs` | Coverage **0%** ở MIT, Stanford, Harvard. Chỉ Coursera có 21% |
-| `provider` | Mã hóa **danh tính nguồn**, ngược dấu với mục tiêu tìm trùng lặp *xuyên trường* |
-| `level` | Mang hai thang khác nhau: MIT/Stanford là bậc học (Undergraduate/Graduate), Harvard/Coursera là độ khó (Introductory/Advanced) — không so được với nhau. Đã tách thành `academic_level` và `difficulty` ở Silver |
-| `topics` | Trùng khít **100%** với tên các chương mục trong `sections_json` — cùng một dữ liệu bị đếm hai lần |
-| `outcomes` | Vẫn giữ trong mediated schema nhưng không dùng làm feature: không cặp nguồn nào chia sẻ field này quá 24%, và MIT không công bố chuẩn đầu ra |
-
-Kết quả được sắp xếp giảm dần và lưu vào collection **Gold** `similarity_pairs` trong MongoDB, kèm snapshot JSON tại `data/raw/similarity_report.json`.
+> Lý do chọn từng feature/trọng số, các feature đã loại và toàn bộ lịch sử hiệu chỉnh: xem [Trace: Nhật ký hiệu chỉnh Evaluation](#-trace-nhật-ký-hiệu-chỉnh-evaluation).
 
 ---
 
@@ -215,27 +193,119 @@ python main.py --score-threshold 0.1 --max-pairs 1000
 Sau khi chạy `main.py` (không có `--crawl-only`):
 - Dữ liệu thô (Bronze) nằm trong MongoDB collection `raw_courses`.
 - Dữ liệu chuẩn hóa LAV (Silver) được lưu trong MongoDB collection `integrated_data`.
-- Kết quả đối sánh (Gold) được lưu trong MongoDB collection `evaluation_data`, kèm snapshot JSON tại `data/raw/similarity_report.json`.
+- Kết quả đối sánh (Gold) được lưu trong MongoDB collection `similarity_pairs`, kèm snapshot JSON tại `data/raw/similarity_report.json`.
 
 ---
 
 ## 🎯 Tuning trọng số & Ngưỡng đối sánh (evaluation.py)
 
-`main.py` mặc định dùng trọng số cố định và ngưỡng `0.15` — con số này không có cơ sở, chỉ để chạy thử. Để tune có căn cứ (thay vì đoán), dùng `evaluation.py`:
+`main.py` mặc định dùng ngưỡng `0.15` — số tạm để chạy thử, chưa có cơ sở. Quy trình tune bằng dữ liệu:
 
 ```bash
-# 1. Lấy mẫu cặp course trải đều toàn dải điểm (không chỉ top) để gán nhãn tay
+# 1. Lấy mẫu cặp course để gán nhãn tay
 python evaluation.py --sample-pool --n 200
-# -> mở data/gold_labels.csv, điền cột `label`: 1 = 2 course thực sự trùng nội dung, 0 = không.
-#    Chạy lại --sample-pool không mất nhãn đã điền (chỉ bổ sung dòng mới).
+# -> điền cột `label` trong data/gold_labels.csv. Chạy lại không mất nhãn đã điền.
 
-# 2. Sau khi có nhãn, so sánh nhiều bộ trọng số (mặc định, bỏ từng feature, uniform...)
+# 2. So sánh các bộ trọng số (mặc định, bỏ từng feature, uniform, ...)
 python evaluation.py --ablate
-# -> xếp hạng theo Average Precision. Nếu "drop_w_X" > "default": feature X đang gây nhiễu, nên bỏ hoặc giảm trọng số.
+# -> xếp hạng theo Average Precision. "drop_w_X" > "default" nghĩa là feature X gây nhiễu.
 
-# 3. Ngưỡng "trùng hay không" tính từ phân bố null (cặp khác nguồn ngẫu nhiên, coi như chắc chắn không trùng)
+# 3. Ngưỡng từ phân bố null (cặp khác nguồn ngẫu nhiên)
 python evaluation.py --calibrate --alpha 0.001
-# -> ngưỡng = phân vị (1-alpha) của phân bố đó. Có cơ sở thống kê, không phải số tự chọn.
 ```
 
-Cách đọc kết quả `--calibrate`: nếu alpha=0.001 cho threshold=0.18, nghĩa là chỉ 0.1% cặp course khác nguồn ngẫu nhiên (gần như chắc chắn không trùng) đạt điểm ≥0.18 — vượt ngưỡng này mới đáng tin là trùng thật.
+> Thiết kế nhãn, cách lấy mẫu, metric và các quyết định đang treo: xem [Trace](#-trace-nhật-ký-hiệu-chỉnh-evaluation).
+
+---
+
+## 🔬 Trace: Nhật ký hiệu chỉnh Evaluation
+
+Mục này ghi lại **vì sao** công thức có hình dạng hiện tại. Mọi quyết định đều xuất phát từ số đo trên corpus thật (1283 môn: MIT 256, Stanford 416, Harvard 238, Coursera 373), không từ giả định.
+
+### T1 — Sửa ánh xạ mediated schema
+
+Bốn crawler đều ghi `skills` và `syllabus_sections`, nhưng mỗi nguồn nhét một thứ khác nhau vào, và Silver map thẳng qua:
+
+| Nguồn | `skills` thật là gì | `syllabus_sections` thật là gì |
+|---|---|---|
+| MIT | phân loại ngành (`Engineering`, `Mathematics`) | lecture list — **cấu trúc thật** |
+| Stanford | mã yêu cầu tốt nghiệp (`alluniversity`, `WAY-SI`) | `objectives` — **thật ra là outcomes** |
+| Harvard | outcomes thật | bản sao của outcomes |
+| Coursera | outcomes thật (`teaches`) | module — **cấu trúc thật** |
+
+Hệ quả đo được: `mit × harvard` báo **90%** cùng có `outcomes`. Sau khi route đúng, con số thật là **0%** — trước đó đang so taxonomy ngành của MIT với chuẩn đầu ra của Harvard.
+
+`extract_mediated_content()` route lại theo nguồn: `outcomes` chỉ chứa chuẩn đầu ra, `sections_json` chỉ chứa cấu trúc thật, taxonomy MIT tách sang `subject_tags`.
+
+Cùng đợt: tách `level` thành `academic_level`/`difficulty` (hai thang khác nhau), thêm `title_norm` gỡ tiền tố mã môn kiểu `"CS 46: "` (Stanford 100%, ba nguồn kia 0%).
+
+### T2 — Bảy feature xuống ba
+
+| Feature bị loại | Số đo |
+|---|---|
+| `prereqs` | coverage **0%** ở MIT/Stanford/Harvard, 21% Coursera |
+| `provider` | mã hóa **danh tính nguồn** — ngược dấu mục tiêu tìm trùng lặp xuyên trường |
+| `level` | hai thang không so được; Harvard 100% một giá trị (entropy = 0) |
+| `topics` | trùng khít **100%** tên chương mục — cùng dữ liệu đếm hai lần |
+| `outcomes` | giữ trong schema nhưng không làm feature: không cặp nguồn nào chia sẻ quá **24%**, MIT 0% |
+
+Co-availability cặp **chéo nguồn** sau khi route đúng:
+
+```
+                outcomes  sections
+mit x stanford        0%        0%
+mit x harvard         0%        0%
+mit x coursera        0%       18%
+stanford x harvard   21%        0%
+stanford x coursera   6%        0%
+harvard x coursera   24%        0%
+```
+
+### T3 — Corpus IDF đóng băng
+
+IDF là **một phần của hàm chấm điểm**. Tính lại mỗi lần chạy thì thêm vài môn là toàn bộ điểm số cũ dịch chuyển — nhãn vàng đã gán và ngưỡng đã hiệu chuẩn lập tức hết hiệu lực.
+
+Hai sửa đổi: (i) đóng băng ra `data/corpus_idf.json`, dùng chung cho pipeline lẫn evaluation, đổi phải chủ động `--rebuild-idf`; (ii) từ ngoài từ điển (OOV) nhận IDF **cao nhất** ($\log(1+N)+1$, ứng $df=0$) — trước đó mặc định `1.0` là **sàn**, tức coi từ chưa từng thấy như từ có mặt ở mọi tài liệu.
+
+### T4 — Nâng trọng số Syllabus lên cao nhất (0.45)
+
+**Lập luận cũ sai**: "syllabus thưa (chỉ 2.9% cặp chéo nguồn) nên trọng số thấp" đã lẫn lộn **độ phủ** với **độ giàu thông tin**. Vì công thức renormalize, trọng số chỉ được áp lên đúng những cặp *có* feature đó — với 97% cặp còn lại, `w_syllabus` bằng 0.20 hay 0.45 đều không đổi gì:
+
+```
+0.35 / 0.45 / 0.20  ->  cặp thiếu syllabus: title 43.8%, desc 56.2%
+0.25 / 0.30 / 0.45  ->  cặp thiếu syllabus: title 45.5%, desc 54.5%
+```
+
+Nội dung giảng dạy mới là bằng chứng mạnh nhất về trùng lặp: hai môn có thể đặt tên và mô tả rất khác mà vẫn dạy cùng các chương. Nâng `w_syllabus` lên **0.45**, nhưng phải sửa bốn lỗi implementation trước, nếu không chỉ khuếch đại nhiễu:
+
+| | Lỗi | Sửa |
+|---|---|---|
+| **a** | Nhánh so mô tả chương **chưa từng chạy** — 0/4406 chương có `description` | Bỏ nhánh, chương = đúng tiêu đề của nó |
+| **b** | Tiền tố hằng số theo nguồn: `"Lecture 01:"` (MIT), `"Week 3:"` (Coursera) — đúng bệnh của `"CS 46:"` | Strip tiền tố + lọc chương hành chính (`Introduction`, `Final Exam`, `Course Wrap-Up`...) |
+| **c** | Cắt 6 chương **đầu**: MIT p50 = 25 chương (max 266) nên chỉ còn tuần 1, phần giống nhau ở mọi môn | Lấy mẫu trải đều toàn danh sách, nâng cap lên 12 |
+| **d** | Monge-Elkan là aggregator sai: "6/10 chương trùng" với môn 25 chương ra **0.465** vì trung bình bị kéo tụt hai lần (4 chương lệch + chênh độ dài) | Đổi sang **tỉ lệ phủ**: `min(matched_A, matched_B) / min(|A|, |B|)` → đúng **0.6** |
+
+Chạy thật lộ thêm hai lỗi nữa:
+
+| | Lỗi | Sửa |
+|---|---|---|
+| **e** | Syllabus 1 chương cho điểm **1.0** tầm thường (mẫu số là môn ngắn hơn). `Introduction to Robotics on AWS` (1 module) khớp 1.0 với môn MIT bất kỳ | `MIN_SECTIONS_COMPARED = 3`, dưới ngưỡng thì `None`. Ảnh hưởng 5% số môn có sections |
+| **f** | Levenshtein khớp giả trên filler chung: `"introduction to robotics on aws"` vs `"introduction and optimization problems"` vượt 0.5 trên ký tự dù **không chung từ khóa nào** | So chương chỉ bằng token: `0.5 × Jaccard + 0.5 × Containment`, bỏ edit distance |
+
+Kết quả sau khi sửa — top cặp chéo nguồn có syllabus trở nên hợp lý:
+
+```
+0.4622  T=0.58 D=0.31 S=0.50   [coursera] Neural Networks and Deep Learning
+                               [mit]      Hands-On Deep Learning
+0.4461  T=0.17 D=0.22 S=0.75   [coursera] Matrix Algebra for Engineers
+                               [mit]      Calculus Revisited: Multivariable Calculus
+```
+
+### Đang treo
+
+- **Nhãn 3 lớp chưa implement.** Đã thống nhất gán nhãn ordinal `0` khác / `1` trùng một phần / `2` trùng lặp, nhưng `evaluation.py` vẫn nhị phân: `ablate()` chỉ nhận `"0"/"1"` và **bỏ im lặng** dòng nhãn `2`; `_average_precision()` cộng nhãn nên `2` thành 2 positive; `_best_f1()` so `l == 1` nên `2` bị tính là negative.
+- **Metric ordinal**: chưa có nDCG, Spearman, hai chế độ strict (`label==2`) / loose (`label>=1`), bootstrap CI, train/test split (hiện chọn cả trọng số lẫn ngưỡng trên cùng tập nhãn → overfit).
+- **Sampling**: vẫn 10 bucket đều theo score, sẽ ra gần như toàn nhãn 0. Cần 4 tầng (top-K / dải giữa / random / seeded positives) và ghi `stratum` + xác suất chọn.
+- **`--calibrate` có giả định sai**: lấy cặp chéo nguồn làm phân bố null, nhưng đó chính là nơi trùng lặp thật nằm.
+- **Cặp nội bộ một trường chiếm hết đầu bảng**: `CHEM 141`/`CHEM 143`, `MATH 19ACE`/`20ACE` — môn nối tiếp, không phải trùng lặp. Rubric gán nhãn phải xử lý (nhãn `1`, không phải `2`).
+- **Levenshtein ở `sim_title`**: cùng bệnh với (f), chưa đổi.
