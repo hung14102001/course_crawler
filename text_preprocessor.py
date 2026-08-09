@@ -25,13 +25,7 @@ ENGLISH_STOPWORDS = {
     "unit", "session", "lecture", "overview", "introduction", "part", "section", "flexible"
 }
 
-VIETNAMESE_STOPWORDS = {
-    "và", "của", "là", "trong", "với", "cho", "được", "các", "những", "thì", "mà", "bằng", "về", "đã",
-    "này", "khi", "tại", "từ", "nếu", "để", "ra", "đến", "theo", "sau", "đó", "như", "nhưng", "cũng",
-    "rất", "nhiều", "hơn", "hoặc", "vì", "nên", "môn", "học", "bài", "giảng"
-}
-
-STOPWORDS = ENGLISH_STOPWORDS.union(VIETNAMESE_STOPWORDS)
+STOPWORDS = ENGLISH_STOPWORDS
 
 class TextPreprocessor:
     def __init__(self, remove_stopwords: bool = True):
@@ -78,7 +72,7 @@ IDF_PATH = "data/corpus_idf.json"
 
 
 class CorpusIDF:
-    """Frozen IDF weights over title+description+outcomes+subject_tags.
+    """Frozen IDF weights over title+description+outcomes.
 
     Frozen, not recomputed per run: IDF is part of the scoring function, so
     letting it drift with the corpus silently rescores every pair. Gold labels
@@ -105,7 +99,7 @@ class CorpusIDF:
     def build(cls, preprocessor: "TextPreprocessor", courses: list) -> "CorpusIDF":
         df = Counter()
         for c in courses:
-            text = " ".join(str(c.get(f) or "") for f in ("title_norm", "description", "outcomes", "subject_tags"))
+            text = " ".join(str(c.get(f) or "") for f in ("title_norm", "description", "outcomes"))
             for tok in set(preprocessor.tokenize(text)):
                 df[tok] += 1
         n = len(courses)

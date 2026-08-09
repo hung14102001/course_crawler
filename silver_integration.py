@@ -1,4 +1,3 @@
-import json
 import logging
 import re
 
@@ -25,25 +24,6 @@ def description_from_syllabus(syllabus: str) -> str:
     tail = syllabus.split(_DESC_MARKER, 1)[1]
     return re.split(r"\s---\s", tail)[0].strip()
 
-
-# Same level expressed differently per source: Stanford says "UG", MIT "Undergraduate".
-LEVEL_ALIASES = {
-    "ug": "Undergraduate",
-    "undergraduate": "Undergraduate",
-    "gr": "Graduate",
-    "grad": "Graduate",
-    "graduate": "Graduate",
-    "intro": "Introductory",
-    "introductory": "Introductory",
-    "beginner": "Introductory",
-}
-
-# `level` carried two unrelated scales in one field: MIT/Stanford report an academic
-# career (Undergraduate/Graduate), Harvard/Coursera a difficulty (Introductory/
-# Advanced). Comparing them across sources compared two different questions, so they
-# are now split into `academic_level` and `difficulty` - a course fills one, not both.
-ACADEMIC_LEVELS = {"Undergraduate", "Graduate"}
-DIFFICULTY_LEVELS = {"Introductory", "Intermediate", "Advanced", "Mixed"}
 
 # Stanford builds its title as "{subject} {code}: {title}" and cross-lists a second
 # code in a trailing "(BIO 141)"; MIT/Harvard/Coursera carry no code in the title at
@@ -78,30 +58,72 @@ DATALOG_LAV_RULES = """
 % Formal Local-As-View (LAV) Rules for Course Catalog Integration
 
 % Mediated Schema G:
-% Course(ID, Title, TitleNorm, Desc, Outcomes, SubjectTags, SectionsJSON,
-%        Provider, AcademicLevel, Difficulty, Workload, Rating, Enrollment, CertType, Aid, URL, Source)
+% Course(ID, Source, URL, Title, TitleNorm, Description, Outcomes, Sections,
+%        Provider, CourseCode, Year)
+%
+% Eleven attributes, not the twenty-one this schema started with: everything the
+% Gold layer never reads and that no two sources report on the same scale was
+% measured out (rating/enrollment - Coursera only; workload/certificate_type/
+% financial_aid/department_raw - per-source constants that just re-encode Source;
+% academic_level/difficulty/term/subject_tags - filled by one source cluster only).
+% See README "T7 - Cắt mediated schema".
 %
 % Outcomes  holds learning outcomes only; a source that publishes none leaves it empty.
-% Sections  holds actual course structure only (MIT lectures, Coursera modules).
+% Sections  holds actual course structure only (MIT lectures, Coursera modules), as a
+%           plain list of headings - see extract_mediated_content().
 % Stanford/Harvard duplicate their outcomes into syllabus_sections at the source, so
-% their Sections is empty by rule - see extract_mediated_content().
+% their Sections is empty by rule - see SOURCE_VIEWS.
+% CourseCode/Year are not comparison features; they are the dedup keys.
 
-% 1. Coursera Local View mapping rule:
-Coursera_View(id, T, Tn, D, Out, Tag, Sec, P, AL, Df, W, R, E, Cert, Aid, URL) :-
-    Course(id, T, Tn, D, Out, Tag, Sec, P, AL, Df, W, R, E, Cert, Aid, URL, 'coursera').
+% Each view fixes the attributes its source cannot fill, so what a rule leaves as a
+% variable is exactly what that crawler really publishes.
 
-% 2. MIT OCW Local View mapping rule (no learning outcomes published; taxonomy -> Tag):
-MIT_View(id, T, Tn, D, '', Tag, Sec, 'MIT OpenCourseWare', AL, '', W, null, null, Cert, true, URL) :-
-    Course(id, T, Tn, D, '', Tag, Sec, 'MIT OpenCourseWare', AL, '', W, null, null, Cert, true, URL, 'mit').
+% 1. Coursera Local View mapping rule (no course code, no offering year):
+Coursera_View(id, URL, T, Tn, D, Out, Sec, P) :-
+    Course(id, 'coursera', URL, T, Tn, D, Out, Sec, P, '', null).
+
+% 2. MIT OCW Local View mapping rule (publishes no learning outcomes):
+MIT_View(id, URL, T, Tn, D, Sec, Code, Y) :-
+    Course(id, 'mit', URL, T, Tn, D, '', Sec, 'MIT OpenCourseWare', Code, Y).
 
 % 3. Stanford Local View mapping rule (objectives -> Out; no real section structure):
-Stanford_View(id, T, Tn, D, Out, '', [], 'Stanford University', AL, '', W, null, null, Cert, false, URL) :-
-    Course(id, T, Tn, D, Out, '', [], 'Stanford University', AL, '', W, null, null, Cert, false, URL, 'stanford').
+Stanford_View(id, URL, T, Tn, D, Out, Code, Y) :-
+    Course(id, 'stanford', URL, T, Tn, D, Out, [], 'Stanford University', Code, Y).
 
 % 4. Harvard Local View mapping rule (sections are a copy of the outcomes; kept once):
-Harvard_View(id, T, Tn, D, Out, '', [], 'Harvard University', '', Df, W, null, null, Cert, false, URL) :-
-    Course(id, T, Tn, D, Out, '', [], 'Harvard University', '', Df, W, null, null, Cert, false, URL, 'harvard').
+Harvard_View(id, URL, T, Tn, D, Out) :-
+    Course(id, 'harvard', URL, T, Tn, D, Out, [], 'Harvard University', '', null).
 """
+
+# The whole per-source part of the mapping, in one table - nothing source-specific
+# hides further down the file. Columns:
+#   provider          default when raw_meta has none (only Coursera really carries one)
+#   outcomes_key      which raw key holds actual learning outcomes, None if the source
+#                     publishes none
+#   sections_are_real whether syllabus_sections holds course structure or something else
+#
+# It has to be a table because every crawler wrote the same two keys (`skills`,
+# `syllabus_sections`) with a different meaning behind each, and mapping them straight
+# through put four kinds of text in one column:
+#
+#   source    skills                        syllabus_sections
+#   mit       subject taxonomy              lecture list          (real structure)
+#   stanford  degree-requirement codes      learning objectives   (real outcomes)
+#   harvard   learning outcomes             copy of the outcomes
+#   coursera  learning outcomes (teaches)   modules               (real structure)
+#
+# So `outcomes` only ever holds real outcomes and `sections` only real structure. The
+# two `skills` variants that are neither - MIT's taxonomy, Stanford's "alluniversity"/
+# "WAY-SI" requirement codes - are dropped, not remapped: one source filling a column
+# nobody else can fill is not a comparable attribute. An empty field is an honest gap
+# the similarity engine skips, unlike text of the wrong kind.
+SOURCE_VIEWS = {
+    #             provider                outcomes_key  sections_are_real
+    "mit":       ("MIT OpenCourseWare",   None,         True),
+    "coursera":  ("Online Partner",       "skills",     True),
+    "stanford":  ("Stanford University",  "objectives", False),
+    "harvard":   ("Harvard University",   "skills",     False),
+}
 
 
 class SilverLayerBuilder:
@@ -115,34 +137,20 @@ class SilverLayerBuilder:
 
     @staticmethod
     def extract_mediated_content(source: str, raw_meta: dict) -> dict:
-        """Route each source's `skills`/`syllabus_sections` to the field it actually means.
+        """Route one source's raw keys to the mediated fields they actually mean.
 
-        Every crawler wrote both keys, but they carry different things per source, so
-        mapping them straight through put four different kinds of text into one column
-        and made the cross-source comparison meaningless:
-
-          source    skills                        syllabus_sections
-          mit       subject taxonomy              lecture list          (real structure)
-          stanford  degree-requirement codes      learning objectives   (real outcomes)
-          harvard   learning outcomes             copy of the outcomes
-          coursera  learning outcomes (teaches)   modules               (real structure)
-
-        So `outcomes` now only holds actual learning outcomes, `sections` only actual
-        course structure, and MIT's taxonomy moves to `subject_tags`. An empty field is
-        an honest gap the similarity engine skips, unlike text of the wrong kind.
+        The routing itself is the SOURCE_VIEWS table above; this only applies it.
         """
-        skills = raw_meta.get("skills", [])
-        sections = raw_meta.get("syllabus_sections", []) or []
-
-        if source == "mit":
-            # Stanford's `tags + gers` ("alluniversity", "WAY-SI") are administrative
-            # requirement codes shared by unrelated courses - dropped, not mapped.
-            return {"outcomes": "", "subject_tags": _join(skills), "sections": sections}
-        if source == "stanford":
-            return {"outcomes": _join(raw_meta.get("objectives")), "subject_tags": "", "sections": []}
-        if source == "harvard":
-            return {"outcomes": _join(skills), "subject_tags": "", "sections": []}
-        return {"outcomes": _join(skills), "subject_tags": "", "sections": sections}
+        _, outcomes_key, sections_are_real = SOURCE_VIEWS[source]
+        sections = (raw_meta.get("syllabus_sections") or []) if sections_are_real else []
+        return {
+            "outcomes": _join(raw_meta.get(outcomes_key)) if outcomes_key else "",
+            # A section is only ever its heading: no source publishes per-section text
+            # (0 of 4406), and the one extra key any crawler carries - Coursera's
+            # `time_required` - nothing reads. Flatten to names here so the Gold layer
+            # never has to know the raw per-source dict shape.
+            "sections": [n for n in (str(s.get("module_name") or "").strip() for s in sections) if n],
+        }
 
     def transform_and_materialize(self) -> int:
         logger.info(f"Reading raw course documents from Bronze database '{self.bronze_db.name}'...")
@@ -221,7 +229,8 @@ class SilverLayerBuilder:
             logger.info(f"[Silver] Collapsed {dropped} duplicate offerings/cross-listings (kept newest).")
         return list(groups.values())
 
-    def _build_silver_records(self, source: str, docs_raw: list, seen_urls: set) -> list:
+    @staticmethod
+    def _build_silver_records(source: str, docs_raw: list, seen_urls: set) -> list:
         silver_records = []
 
         for idx, doc in enumerate(docs_raw):
@@ -238,70 +247,34 @@ class SilverLayerBuilder:
             if not isinstance(raw_meta, dict):
                 raw_meta = {}
 
-            content = self.extract_mediated_content(source, raw_meta)
-            outcomes = content["outcomes"]
-            subject_tags = content["subject_tags"]
-            syl_secs = content["sections"]
+            content = SilverLayerBuilder.extract_mediated_content(source, raw_meta)
             title_code, title_norm = split_title_code(title)
-            desc = (doc.get("description") or raw_meta.get("description")
-                    or description_from_syllabus(doc.get("syllabus_raw", "")))
-
-            provider = raw_meta.get("provider") or (
-                "MIT OpenCourseWare" if source == "mit" else
-                ("Stanford University" if source == "stanford" else
-                 ("Harvard University" if source == "harvard" else "Online Partner"))
-            )
-            level = str(raw_meta.get("level") or "").strip()
-            level = LEVEL_ALIASES.get(level.lower(), level)
-            # "Undergraduate, Graduate" (MIT courses open to both) keeps the first term.
-            level_head = LEVEL_ALIASES.get(level.split(",")[0].strip().lower(), level.split(",")[0].strip())
-            academic_level = level_head if level_head in ACADEMIC_LEVELS else ""
-            difficulty = level_head if level_head in DIFFICULTY_LEVELS else ""
-            workload = raw_meta.get("workload", "Self-paced")
-
-            rating_obj = raw_meta.get("rating")
-            rating_score = None
-            if isinstance(rating_obj, dict):
-                rating_score = rating_obj.get("ratingValue")
-            elif isinstance(rating_obj, (int, float)):
-                rating_score = float(rating_obj)
-
-            enrollment = raw_meta.get("enrollment")
-            if isinstance(enrollment, str) and enrollment.isdigit():
-                enrollment = int(enrollment)
-            elif not isinstance(enrollment, int):
-                enrollment = None
-
-            cert_type = raw_meta.get("certificate_type", "Certificate")
-            fin_aid = bool(raw_meta.get("financial_aid", True if source in ["coursera", "mit"] else False))
 
             codes = raw_meta.get("codes") or []
             codes = [str(c).strip() for c in codes if str(c).strip()] if isinstance(codes, list) else []
 
-            cid = f"{source}_{idx + 1}"
-
+            # Eleven attributes, and every one of them is read downstream: the Gold
+            # engine compares title_norm/description/sections, _identity_keys()
+            # dedups on course_code/title/provider/description/year, and id/url/source
+            # identify the row. Anything the crawlers also scraped (rating, enrollment,
+            # workload, certificate_type, financial_aid, department_raw, term, level,
+            # subject_tags) was dropped here - measured in README "T7", it was either
+            # single-source or a per-source constant restating `source`.
             silver_records.append({
-                "id": cid,
+                "id": f"{source}_{idx + 1}",
+                "source": source,
+                "url": url,
+                # `title` is the display/dedup form and keeps Stanford's "CS 46: "
+                # prefix; `title_norm` is the matching form with it stripped.
                 "title": title,
                 "title_norm": title_norm,
-                "description": desc,
-                "outcomes": outcomes,
-                "subject_tags": subject_tags,
-                "sections_json": json.dumps(syl_secs, ensure_ascii=False) if syl_secs else "[]",
-                "provider": provider,
-                "academic_level": academic_level,
-                "difficulty": difficulty,
-                "workload": workload,
-                "rating_score": rating_score,
-                "enrollment": enrollment,
-                "certificate_type": cert_type,
-                "financial_aid": fin_aid,
-                "url": url,
-                "source": source,
-                "department_raw": str(doc.get("department_raw", "")),
+                "description": (doc.get("description") or raw_meta.get("description")
+                                or description_from_syllabus(doc.get("syllabus_raw", ""))),
+                "outcomes": content["outcomes"],
+                "sections": content["sections"],
+                "provider": raw_meta.get("provider") or SOURCE_VIEWS[source][0],
                 # Stanford has no `codes` in raw_meta - its code only exists in the title.
                 "course_code": (codes[0] if codes else "") or title_code,
-                "term": str(raw_meta.get("term") or ""),
                 "year": raw_meta.get("year"),
             })
 
@@ -365,16 +338,17 @@ def _self_check():
 
     # Content routing: each source's text lands in the field it actually means.
     route = SilverLayerBuilder.extract_mediated_content
+    # MIT publishes no outcomes; its `skills` are a subject taxonomy, dropped not remapped.
     mit = route("mit", {"skills": ["Engineering", "Mathematics"],
                         "syllabus_sections": [{"module_name": "Lecture 1"}]})
-    assert mit["subject_tags"] == "Engineering | Mathematics", mit
-    assert mit["outcomes"] == "" and len(mit["sections"]) == 1, mit
+    # Sections come out as bare headings, not the crawler's dicts.
+    assert mit["outcomes"] == "" and mit["sections"] == ["Lecture 1"], mit
 
     # Stanford's skills are requirement codes, and its "sections" are really objectives.
     stan = route("stanford", {"skills": ["alluniversity", "WAY-SI"], "objectives": ["Analyze data"],
                               "syllabus_sections": [{"module_name": "Analyze data"}]})
     assert stan["outcomes"] == "Analyze data" and stan["sections"] == [], stan
-    assert "alluniversity" not in stan["subject_tags"] + stan["outcomes"], stan
+    assert "alluniversity" not in stan["outcomes"], stan
 
     # Harvard duplicates its outcomes into sections - keep one copy, as outcomes.
     harv = route("harvard", {"skills": ["Identify causes"], "syllabus_sections": [{"module_name": "Identify causes"}]})
@@ -384,7 +358,16 @@ def _self_check():
     cour = route("coursera", {"skills": ["Query with SQL"], "syllabus_sections": [{"module_name": "The Balance Sheet"}]})
     assert cour["outcomes"] == "Query with SQL" and len(cour["sections"]) == 1, cour
 
-    print("silver dedup + mediated-schema routing self-check passed")
+    # The Datalog block is documentation, so it drifts from the code silently unless
+    # something ties the two together: the declared attributes must be the keys a
+    # record actually gets.
+    declared = re.search(r"% Course\((.*?)\)", DATALOG_LAV_RULES, re.S).group(1)
+    declared = {a.strip().lower().replace("%", "").strip() for a in declared.split(",")}
+    emitted = {k.replace("_", "") for k in SilverLayerBuilder._build_silver_records(
+        "mit", [{"url": "u", "title": "T", "raw_meta": {}}], set())[0]}
+    assert {d.replace("_", "") for d in declared} == emitted, (declared, emitted)
+
+    print("silver dedup + mediated-schema routing + LAV-schema-drift self-check passed")
 
 
 if __name__ == "__main__":

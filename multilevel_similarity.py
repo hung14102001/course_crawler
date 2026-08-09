@@ -1,6 +1,5 @@
 import re
 import math
-import json
 from collections import Counter
 from rapidfuzz.distance import Levenshtein
 from text_preprocessor import TextPreprocessor
@@ -35,7 +34,9 @@ SECTION_MATCH_THRESHOLD = 0.5
 MIN_SECTIONS_COMPARED = 3
 
 # Three features, one per Silver field that survives a cross-source comparison.
-# Everything else the mediated schema carries was measured and dropped:
+# Everything else was measured and dropped - as a feature here, and (except
+# `outcomes` and `provider`, which the Silver layer still needs for dedup) from the
+# mediated schema itself, see README "T7":
 #   prereqs  - 0% coverage on MIT/Stanford/Harvard
 #   provider - encodes which source a course came from, the opposite of the signal
 #              wanted when hunting duplicates ACROSS institutions
@@ -169,19 +170,10 @@ class MultiLevelSimilarityEngine:
 
         desc_toks = self.preprocessor.tokenize(desc)
 
-        raw_secs = course.get("sections_json")
-        try:
-            parsed_secs = json.loads(raw_secs) if isinstance(raw_secs, str) and raw_secs else (raw_secs or [])
-        except Exception:
-            parsed_secs = []
-
-        # No source publishes per-section descriptions (0 of 4406 sections carry
-        # one), so a section is exactly its heading.
+        # Silver hands over a plain list of headings - no source publishes per-section
+        # text (0 of 4406 sections carry any), so a section is exactly its heading.
         names = []
-        for sec in parsed_secs:
-            if isinstance(sec, str):
-                sec = {"name": sec}
-            raw = sec.get("name") or sec.get("module_name", "") or ""
+        for raw in course.get("sections") or []:
             name = self.preprocessor.clean_text(_SECTION_PREFIX.sub("", raw))
             if name and name not in _ADMIN_SECTIONS:
                 names.append(name)
@@ -261,7 +253,7 @@ def _self_check():
     assert res["sim_syllabus"] is None and res["final_score"] == 1.0, res
 
     def secs(*names):
-        return engine.precompute({"sections_json": json.dumps([{"module_name": n} for n in names])})["sections"]
+        return engine.precompute({"sections": names})["sections"]
 
     # Source-specific numbering must not survive into the comparison, and filler
     # headings must not count as shared content.
@@ -300,8 +292,8 @@ def _self_check():
 
     # A one-module "syllabus" is not evidence: the feature drops out rather than
     # scoring 1.0 off its single entry.
-    thin = engine.precompute({"sections_json": json.dumps([{"module_name": "Basics Economics"}])})
-    thick = engine.precompute({"sections_json": json.dumps([{"module_name": n} for n in shared])})
+    thin = engine.precompute({"sections": ["Basics Economics"]})
+    thick = engine.precompute({"sections": shared})
     assert engine.evaluate_pair(thin, thick)["sim_syllabus"] is None
 
     # Over the cap, sections are sampled across the whole syllabus - a head-first

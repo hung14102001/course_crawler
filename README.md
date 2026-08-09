@@ -111,8 +111,9 @@ flowchart TB
 
 ### 2. Tầng 2: LAV Integration Layer (Tích hợp dữ liệu theo Local As View)
 * **Mediated Schema**: Thiết lập cấu trúc dữ liệu chuẩn hóa chung cho đối tượng khóa học:
-  `Course(id, title, title_norm, description, outcomes, subject_tags, sections_json, provider, academic_level, difficulty, workload, rating_score, enrollment, certificate_type, financial_aid, url, source)`
-* **Chuẩn hóa ngữ nghĩa field**: mỗi nguồn nhét nội dung khác nhau vào cùng một key thô, nên `extract_mediated_content()` định tuyến lại theo nguồn — `outcomes` chỉ chứa chuẩn đầu ra thật, `sections_json` chỉ chứa cấu trúc môn học thật, phân loại ngành của MIT tách sang `subject_tags`. Field rỗng là khoảng trống trung thực để engine bỏ qua, tốt hơn là nhồi text sai loại vào.
+  `Course(id, source, url, title, title_norm, description, outcomes, sections, provider, course_code, year)`
+* **Mỗi thuộc tính đều có nơi tiêu thụ**: 11 field, không phải 21 như bản đầu. Gold so `title_norm`/`description`/`sections`; `_identity_keys()` dedup trên `course_code`/`title`/`provider`/`description`/`year`; `id`/`url`/`source` định danh dòng. Những gì crawler cũng lấy về nhưng không ai đọc — và đo ra là **một nguồn mới có** hoặc là **hằng số theo nguồn** (tức chỉ chép lại `source`) — đã bị cắt: xem [T7](#t7--cắt-mediated-schema-21--11-field).
+* **Chuẩn hóa ngữ nghĩa field**: mỗi nguồn nhét nội dung khác nhau vào cùng một key thô, nên bảng `SOURCE_VIEWS` định tuyến lại theo nguồn — `outcomes` chỉ chứa chuẩn đầu ra thật, `sections` chỉ chứa cấu trúc môn học thật. Field rỗng là khoảng trống trung thực để engine bỏ qua, tốt hơn là nhồi text sai loại vào.
 * **Source Views Mapping**: Thiết lập quy tắc ánh xạ Logic/Datalog giữa từng cấu trúc collection thô về Mediated Schema.
 * **Data Unfolding & Materialization**: Chuyển đổi và nhúng toàn bộ dữ liệu thô đã được chuẩn hóa vào collection **Silver** `integrated_data` trong MongoDB. Việc đọc/ghi cả một layer gói trong `storage.py` (`LayerStorage`).
 
@@ -122,7 +123,7 @@ Tách theo nơi dữ liệu thực sự cần: mỗi phần chạy đúng tầng
 * **Tách từ & chuẩn hóa để so khớp (Gold)**: `TextPreprocessor.clean_text()`/`tokenize()` (lowercasing, bỏ ký tự đặc biệt, lọc stopwords) chạy trong `MultiLevelSimilarityEngine.precompute()` — chỉ dùng cho việc tính điểm tương đồng, không đụng vào text gốc hiển thị.
 * **Tạo trọng số Corpus IDF (Gold)**: `CorpusIDF` (trong `text_preprocessor.py`) tính **Inverse Document Frequency** trên toàn kho khóa học, đóng băng ra `data/corpus_idf.json` và dùng chung cho cả pipeline lẫn evaluation — xem Tầng 4.
 
-Tầng Silver (`silver_integration.py`) không chạm text-cleaning nào — chỉ map schema (LAV), dedup theo `url`, và chuẩn hóa kiểu dữ liệu (`rating_score`, `enrollment`, `financial_aid`...).
+Tầng Silver (`silver_integration.py`) không chạm text-cleaning nào — chỉ map schema (LAV), tách mã môn khỏi title (`split_title_code`), và gộp trùng lặp (`_keep_newest_offering`). `sections` được làm phẳng thành **list tên chương mục** ngay tại đây (không phải JSON-string chứa dict như bản trước): không nguồn nào publish mô tả từng mục (0/4406), và key thừa duy nhất — `time_required` của Coursera — không ai đọc. Nhờ vậy Gold không cần biết shape dict thô của từng nguồn.
 
 ### 4. Tầng 4: Multi-Level Similarity Engine (Bộ tính độ tương đồng đa tầng)
 
@@ -136,7 +137,7 @@ $$FinalScore(A,B) = \frac{\sum_k w_k \cdot Sim_k(A,B)}{\sum_k w_k} \quad \text{v
 |---|---|---|---|---|
 | 1 | **Title** | 0.25 | `max(` Levenshtein normalized, Jaccard token `)` | `title_norm` |
 | 2 | **Description** | 0.30 | TF-IDF Cosine, IDF từ corpus đóng băng | `description` |
-| 3 | **Syllabus** | **0.45** | Tỉ lệ chương mục trùng trên môn ngắn hơn | `sections_json` |
+| 3 | **Syllabus** | **0.45** | Tỉ lệ chương mục trùng trên môn ngắn hơn | `sections` |
 
 `CorpusIDF` đóng băng ra `data/corpus_idf.json` và dùng chung cho `main.py` lẫn `evaluation.py`; đổi phải chủ động `--rebuild-idf`.
 
@@ -265,9 +266,9 @@ Bốn crawler đều ghi `skills` và `syllabus_sections`, nhưng mỗi nguồn 
 
 Hệ quả đo được: `mit × harvard` báo **90%** cùng có `outcomes`. Sau khi route đúng, con số thật là **0%** — trước đó đang so taxonomy ngành của MIT với chuẩn đầu ra của Harvard.
 
-`extract_mediated_content()` route lại theo nguồn: `outcomes` chỉ chứa chuẩn đầu ra, `sections_json` chỉ chứa cấu trúc thật, taxonomy MIT tách sang `subject_tags`.
+Bảng `SOURCE_VIEWS` route lại theo nguồn: `outcomes` chỉ chứa chuẩn đầu ra, `sections` chỉ chứa cấu trúc thật. Hai biến thể `skills` không phải cả hai — taxonomy ngành của MIT, mã yêu cầu tốt nghiệp của Stanford — bị **bỏ**, không remap: một cột chỉ đúng một nguồn điền được thì không phải thuộc tính so sánh được.
 
-Cùng đợt: tách `level` thành `academic_level`/`difficulty` (hai thang khác nhau), thêm `title_norm` gỡ tiền tố mã môn kiểu `"CS 46: "` (Stanford 100%, ba nguồn kia 0%).
+Cùng đợt: thêm `title_norm` gỡ tiền tố mã môn kiểu `"CS 46: "` (Stanford 100%, ba nguồn kia 0%). `level` cũng được tách thành `academic_level`/`difficulty` vì nó trộn hai thang đo — về sau cả hai đều bị cắt ở [T7](#t7--cắt-mediated-schema-21--11-field).
 
 ### T2 — Bảy feature xuống ba
 
@@ -277,7 +278,7 @@ Cùng đợt: tách `level` thành `academic_level`/`difficulty` (hai thang khá
 | `provider` | mã hóa **danh tính nguồn** — ngược dấu mục tiêu tìm trùng lặp xuyên trường |
 | `level` | hai thang không so được; Harvard 100% một giá trị (entropy = 0) |
 | `topics` | trùng khít **100%** tên chương mục — cùng dữ liệu đếm hai lần |
-| `outcomes` | giữ trong schema nhưng không làm feature: không cặp nguồn nào chia sẻ quá **24%**, MIT 0% |
+| `outcomes` | giữ trong schema nhưng không làm feature: không cặp nguồn nào chia sẻ quá **24%**, MIT 0% (giữ vì 3/4 nguồn có, bật lại được nếu nguồn mới lấp được khoảng trống) |
 
 Co-availability cặp **chéo nguồn** sau khi route đúng:
 
@@ -363,6 +364,29 @@ Gold set: 154 cặp (38 trùng lặp · 41 một phần · 75 khác), trong đó
 **Bằng chứng thứ hai cho việc không đuổi theo argmax:** bộ tối ưu AP_loose (`0.05/0.95/0.00`) chỉ đạt macro-F1 **0.574** trên bài toán ba lớp, trong khi bộ đang dùng đạt **0.770**. AP chỉ đo *thứ tự*, không đo *khoảng cách* — một bộ trọng số có thể xếp đúng thứ tự mà dồn cả ba lớp vào dải hẹp, không cắt ra ba vùng được.
 
 Ma trận nhầm lẫn tại `0.22 / 0.38` (69 cặp chéo nguồn): đúng hoàn toàn 0.797, **lệch 2 bậc chỉ 3/69**. Lớp giữa khó nhất (recall 0.571) — hợp lý, vì đó vốn là vùng xám cả với người gán nhãn.
+
+### T7 — Cắt mediated schema (21 → 11 field)
+
+Đo tỉ lệ điền của từng field trên 1283 môn thật, đối chiếu với nơi field đó **thực sự được đọc** trong code:
+
+| Field bị cắt | Số đo trên corpus thật | Vì sao cắt |
+|---|---|---|
+| `rating_score`, `enrollment` | chỉ Coursera, 55% | một nguồn có → không so được cặp chéo nguồn |
+| `certificate_type`, `workload` | 100% ba nguồn nhưng **thang riêng từng nguồn** (`"1-1 units"` vs `"Self-paced"` vs `"Certificate of Completion"`) | không cùng đơn vị thì không phải một thuộc tính |
+| `financial_aid` | 100% — nhưng giá trị là `source in [coursera, mit]` | chép lại `source` dưới tên khác |
+| `department_raw` | 100% — từ vựng riêng từng nguồn (`"CS"` / `"computer science"` / `"business"`) | cần bảng ánh xạ ngành mới dùng được; chưa có thì là text chết |
+| `academic_level` | MIT/Stanford 98–100%, Harvard/Coursera **0%** | chia cụm đúng theo nguồn |
+| `difficulty` | Harvard/Coursera 55–100%, MIT/Stanford **0%** | cụm còn lại — cặp chéo nguồn không bao giờ có cả hai |
+| `subject_tags` | MIT 100%, ba nguồn kia **0%** | một nguồn có |
+| `term` | MIT/Stanford ~100% — không nơi nào đọc (`year` mới là khóa dedup) | trùng vai với `year` |
+
+Còn lại **11 field, mỗi field có nơi tiêu thụ cụ thể**: `title_norm`/`description`/`sections` là ba feature của Gold; `course_code`/`title`/`provider`/`description`/`year` là khóa của `_identity_keys()`; `id`/`url`/`source` định danh dòng; `outcomes` giữ lại vì 3/4 nguồn có (xem bảng T2).
+
+Kiểm chứng sau khi cắt: **1283 môn** và macro-F1 **0.758** trên tập nhãn — không đổi, đúng như kỳ vọng vì không field nào bị cắt từng đi vào công thức chấm điểm.
+
+Một dây nối duy nhất: `CorpusIDF.build()` trước đây gộp cả `subject_tags` vào kho từ, nay chỉ còn `title_norm + description + outcomes`. `data/corpus_idf.json` vẫn là bản đóng băng cũ và **cố ý không rebuild** — rebuild sẽ rescore toàn bộ và làm ngưỡng đã hiệu chuẩn hết hiệu lực (T3). Lần `--rebuild-idf` tới sẽ dùng kho từ mới, và phải chạy lại `--ablate`.
+
+`academic_level`/`difficulty` là ca đáng chú ý: tách `level` làm hai (T1) là **đúng** — trộn hai thang vào một cột là sai. Nhưng tách xong mới thấy mỗi nửa chỉ một cụm nguồn điền được, nên cột đúng vẫn là cột không so được. Sửa đúng một lỗi không tự động biến field thành hữu dụng.
 
 ### Giới hạn đã biết
 
