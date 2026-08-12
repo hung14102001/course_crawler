@@ -60,10 +60,10 @@ DEFAULT_WEIGHTS = {"w_title": 0.25, "w_desc": 0.30, "w_syllabus": 0.45}
 # Two cuts, not one: three ordinal levels have two boundaries. Both were swept
 # together against the gold set (evaluation.py --ablate) rather than solved as
 # two separate binary problems, so the pair stays consistent.
-#   score < 0.22          -> 0  no meaningful overlap
-#   0.22 <= score < 0.38  -> 1  partial overlap, not a substitute
-#   score >= 0.38         -> 2  duplicate
-OVERLAP_CUTS = (0.22, 0.38)
+#   score < 0.214            -> 0  no meaningful overlap
+#   0.214 <= score < 0.359   -> 1  partial overlap, not a substitute
+#   score >= 0.359           -> 2  duplicate
+OVERLAP_CUTS = (0.214, 0.359)
 OVERLAP_LEVELS = ("khác", "trùng một phần", "trùng lặp")
 
 
@@ -304,7 +304,7 @@ def _self_check():
 
     # Band boundaries are inclusive at the bottom, so a score sitting exactly on a
     # cut grades up - the same convention the gold-set sweep used.
-    assert [overlap_level(s) for s in (0.0, 0.219, 0.22, 0.379, 0.38, 1.0)] == [0, 0, 1, 1, 2, 2]
+    assert [overlap_level(s) for s in (0.0, 0.213, 0.214, 0.358, 0.359, 1.0)] == [0, 0, 1, 1, 2, 2]
     assert len(OVERLAP_LEVELS) == len(OVERLAP_CUTS) + 1
 
     graded = engine.evaluate_pair(a, b)
